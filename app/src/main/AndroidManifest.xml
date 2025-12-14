@@ -1,0 +1,124 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools"
+    package="com.example.x">
+
+    <uses-permission android:name="android.permission.INTERNET" />
+    
+    <!-- Notification permission for Android 13+ -->
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    
+    <!-- Boot completed for rescheduling background workers -->
+    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
+    
+    <!-- Camera permission -->
+    <uses-permission android:name="android.permission.CAMERA" />
+    <uses-feature android:name="android.hardware.camera" android:required="false" />
+    
+    <!-- Storage permissions -->
+    <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" 
+        android:maxSdkVersion="32" />
+    <uses-permission android:name="android.permission.READ_MEDIA_IMAGES" />
+    
+    <!-- Location permission for analytics -->
+    <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
+    <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
+
+    <application
+        android:name=".RetroCamApp"
+        android:allowBackup="true"
+        android:icon="@mipmap/ic_launcher_round"
+        android:roundIcon="@drawable/icon_retrocam"
+        android:label="RetroCam"
+        android:theme="@style/Theme.X"
+        tools:targetApi="31">
+
+        <!-- Splash screen (launcher) -->
+        <activity
+            android:name=".SplashActivity"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
+
+        <!-- Main activity (stories & continue/new here buttons) -->
+        <activity
+            android:name=".MainActivity"
+            android:exported="false" />
+
+        <!-- Loading screen for remembered users -->
+        <activity
+            android:name=".LoadingActivity"
+            android:exported="false" />
+
+        <!-- Auth activities -->
+        <activity
+            android:name=".LoginActivity"
+            android:exported="false" />
+        <activity
+            android:name=".SignupActivity"
+            android:exported="false" />
+        <activity
+            android:name=".SignupUsernameActivity"
+            android:exported="false" />
+        <activity
+            android:name=".SignupTermsActivity"
+            android:exported="false" />
+        <activity
+            android:name=".PhoneAuthActivity"
+            android:exported="false" />
+        <activity
+            android:name=".OnboardingActivity"
+            android:exported="false" />
+
+        <activity android:name=".PolaroidActivity" />
+
+        <!-- Main app activity -->
+        <activity
+            android:name=".DashboardActivity"
+            android:exported="false" />
+        <activity
+            android:name=".PolaroidPreviewActivity"
+            android:exported="false" />
+        <activity android:name=".ChatActivity" />
+        <activity android:name=".ExploreActivity" />
+        
+        <!-- UCrop Activity (default) -->
+        <activity
+            android:name="com.yalantis.ucrop.UCropActivity"
+            android:screenOrientation="portrait"
+            android:theme="@style/Theme.RetroCam.UCrop" />
+            
+        <!-- Immersive UCrop Activity -->
+        <activity
+            android:name=".ImmersiveUCropActivity"
+            android:screenOrientation="portrait"
+            android:theme="@style/Theme.RetroCam.UCrop" />
+
+        <!-- FileProvider for full-resolution camera images -->
+        <provider
+            android:name="androidx.core.content.FileProvider"
+            android:authorities="com.example.x.fileprovider"
+            android:exported="false"
+            android:grantUriPermissions="true">
+
+            <meta-data
+                android:name="android.support.FILE_PROVIDER_PATHS"
+                android:resource="@xml/file_paths" />
+        </provider>
+
+        <!-- Boot receiver for rescheduling background workers -->
+        <receiver
+            android:name=".BootReceiver"
+            android:exported="true"
+            android:enabled="true">
+            <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+            </intent-filter>
+        </receiver>
+
+    </application>
+
+</manifest>

@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="utf-8"?>
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    
+    <!-- Glass base layer with gradient -->
+    <item>
+        <shape android:shape="rectangle">
+            <gradient
+                android:startColor="#30FFFFFF"
+                android:centerColor="#15FFFFFF"
+                android:endColor="#30FFFFFF"
+                android:angle="135"/>
+            <corners android:radius="20dp"/>
+        </shape>
+    </item>
+    
+    <!-- Inner glow/highlight at top -->
+    <item android:top="1dp" android:left="1dp" android:right="1dp" android:bottom="1dp">
+        <shape android:shape="rectangle">
+            <gradient
+                android:startColor="#25FFFFFF"
+                android:endColor="#05FFFFFF"
+                android:angle="270"/>
+            <corners android:radius="19dp"/>
+        </shape>
+    </item>
+    
+    <!-- Glass border with shimmer effect -->
+    <item>
+        <shape android:shape="rectangle">
+            <stroke
+                android:width="1.5dp"
+                android:color="#50FFFFFF"/>
+            <corners android:radius="20dp"/>
+        </shape>
+    </item>
+    
+</layer-list>

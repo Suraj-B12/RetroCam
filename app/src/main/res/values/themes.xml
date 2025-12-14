@@ -1,0 +1,74 @@
+<resources xmlns:tools="http://schemas.android.com/tools">
+
+    <!-- Base application theme -->
+    <style name="Base.Theme.X" parent="Theme.Material3.DayNight.NoActionBar">
+        <!-- Core color palette -->
+        <item name="colorPrimary">@android:color/black</item>
+        <item name="colorOnPrimary">@android:color/white</item>
+        <item name="colorSecondary">@android:color/black</item>
+        <item name="colorOnSecondary">@android:color/white</item>
+        <item name="colorSurface">@android:color/black</item>
+        <item name="colorOnSurface">@android:color/white</item>
+
+        <!-- Backgrounds -->
+        <!-- This is your global wave background -->
+        <item name="android:windowBackground">@drawable/background_main</item>
+
+        <!-- Fix for Android 12+ splashscreen flash -->
+        <item name="android:windowSplashScreenBackground">@android:color/black</item>
+
+        <!-- Full screen mode - hide status and navigation bars -->
+        <item name="android:windowFullscreen">true</item>
+        <item name="android:windowLayoutInDisplayCutoutMode">shortEdges</item>
+        
+        <!-- Status & Navigation bars (fallback colors when visible) -->
+        <item name="android:statusBarColor">@android:color/transparent</item>
+        <item name="android:navigationBarColor">@android:color/transparent</item>
+        <item name="android:windowLightStatusBar">false</item>
+        <item name="android:windowLightNavigationBar">false</item>
+
+        <!-- Remove default action bar shadow/elevation -->
+        <item name="android:elevation">0dp</item>
+
+        <!-- Disable automatic Material tinting on buttons -->
+        <item name="android:buttonStyle">@style/Widget.X.Button</item>
+        <item name="buttonStyle">@style/Widget.X.Button</item>
+    </style>
+
+    <!-- App theme -->
+    <style name="Theme.X" parent="Base.Theme.X" />
+
+    <!-- Splash theme (optional, for SplashActivity only) -->
+    <style name="Theme.X.Splash" parent="Theme.X">
+        <!-- Keep splash pure black so the wave image doesn't flash oddly -->
+        <item name="android:windowBackground">@android:color/black</item>
+        <item name="android:windowSplashScreenBackground">@android:color/black</item>
+    </style>
+
+    <!-- Custom button style that disables tinting -->
+    <style name="Widget.X.Button" parent="Widget.Material3.Button">
+        <item name="android:backgroundTint">@null</item>
+        <item name="android:tint">@null</item>
+        <item name="android:textColor">@android:color/white</item>
+        <item name="android:stateListAnimator">@null</item>
+        <item name="android:shadowColor">@android:color/transparent</item>
+        <item name="android:elevation">0dp</item>
+    </style>
+
+    <!-- UCrop Theme: Full Screen Immersive -->
+    <style name="Theme.RetroCam.UCrop" parent="Theme.AppCompat.Light.NoActionBar">
+        <item name="windowNoTitle">true</item>
+        <item name="windowActionBar">false</item>
+        <item name="android:windowFullscreen">true</item>
+        <item name="android:windowContentOverlay">@null</item>
+        <item name="android:statusBarColor">@android:color/transparent</item>
+        <item name="android:navigationBarColor">@android:color/black</item>
+        <item name="android:windowBackground">@android:color/black</item>
+        
+        <!-- Customize colors -->
+        <item name="colorPrimary">@android:color/black</item>
+        <item name="colorPrimaryDark">@android:color/black</item>
+        <item name="colorAccent">@android:color/white</item>
+    </style>
+
+</resources>

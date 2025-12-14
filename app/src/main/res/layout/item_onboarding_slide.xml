@@ -1,0 +1,48 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:orientation="vertical"
+    android:gravity="center"
+    android:paddingStart="32dp"
+    android:paddingEnd="32dp"
+    android:paddingTop="48dp"
+    android:paddingBottom="48dp">
+
+    <!-- Icon -->
+    <ImageView
+        android:id="@+id/slideIcon"
+        android:layout_width="120dp"
+        android:layout_height="120dp"
+        android:src="@drawable/ic_camera"
+        android:tint="#FFFFFF"
+        android:layout_marginBottom="32dp" />
+
+    <!-- Title -->
+    <TextView
+        android:id="@+id/slideTitle"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:text="Capture"
+        android:textColor="#FFFFFF"
+        android:textSize="32sp"
+        android:fontFamily="@font/noedisplay_bold"
+        android:gravity="center"
+        android:maxLines="1"
+        android:layout_marginBottom="16dp" />
+
+    <!-- Description -->
+    <TextView
+        android:id="@+id/slideDescription"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:text="Tap the camera button to take a photo. Your shot will be transformed into a beautiful polaroid."
+        android:textColor="#AAAAAA"
+        android:textSize="16sp"
+        android:fontFamily="@font/urbanist_font"
+        android:gravity="center"
+        android:lineSpacingExtra="4dp"
+        android:breakStrategy="high_quality"
+        android:hyphenationFrequency="none" />
+
+</LinearLayout>

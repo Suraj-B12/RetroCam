@@ -1,0 +1,205 @@
+<?xml version="1.0" encoding="utf-8"?>
+<RelativeLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:id="@+id/rootDashboard"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@android:color/transparent">
+
+    <!-- Fragment content goes full-screen; header & nav float on top -->
+    <androidx.viewpager2.widget.ViewPager2
+        android:id="@+id/viewPager"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:overScrollMode="never" />
+
+    <!-- Top bar over the ViewPager -->
+    <RelativeLayout
+        android:id="@+id/topBarContainer"
+        android:layout_width="match_parent"
+        android:layout_height="96dp"
+        android:background="@drawable/top_bar_bg"
+        android:elevation="8dp"
+        android:paddingStart="16dp"
+        android:paddingTop="24dp"
+        android:paddingEnd="16dp"
+        android:paddingBottom="8dp">
+
+        <LinearLayout
+            android:id="@+id/app_title_container"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_centerInParent="true"
+            android:orientation="horizontal">
+
+            <TextView
+                android:id="@+id/textRetro"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:fontFamily="@font/noedisplay_bold"
+                android:text="retro"
+                android:textColor="#FFFFFF"
+                android:textSize="30sp"
+                android:textStyle="bold" />
+
+            <TextView
+                android:id="@+id/textCam"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:fontFamily="@font/urbanist_font"
+                android:text="cam"
+                android:textColor="#FFFFFF"
+                android:textSize="30sp" />
+        </LinearLayout>
+
+        <ImageView
+            android:id="@+id/settings_icon"
+            android:layout_width="32dp"
+            android:layout_height="32dp"
+            android:layout_alignParentEnd="true"
+            android:layout_centerVertical="true"
+            android:contentDescription="Settings"
+            android:src="@drawable/ic_settings" />
+    </RelativeLayout>
+
+    <!-- Floating bottom nav; container itself is transparent -->
+    <RelativeLayout
+        android:id="@+id/bottomNavContainer"
+        android:layout_width="match_parent"
+        android:layout_height="70dp"
+        android:layout_alignParentBottom="true"
+        android:layout_marginStart="24dp"
+        android:layout_marginEnd="24dp"
+        android:layout_marginBottom="22dp"
+        android:background="@android:color/transparent">
+
+        <!-- Apple-Style Liquid Glass Bottom Navigation -->
+        <com.example.x.LiquidGlassView
+            android:id="@+id/bottomNavCard"
+            android:layout_width="match_parent"
+            android:layout_height="70dp"
+            android:layout_marginEnd="77dp"
+            android:clipToPadding="false"
+            android:clipChildren="false"
+            android:elevation="12dp">
+
+            <FrameLayout
+                android:layout_width="match_parent"
+                android:layout_height="match_parent">
+
+                <View
+                    android:id="@+id/navActivePill"
+                    android:layout_width="70dp"
+                    android:layout_height="60dp"
+                    android:layout_gravity="center_vertical"
+                    android:background="@drawable/nav_item_active" />
+
+                <LinearLayout
+                    android:id="@+id/navItemsRow"
+                    android:layout_width="match_parent"
+                    android:layout_height="match_parent"
+                    android:gravity="center"
+                    android:orientation="horizontal"
+                    android:paddingStart="5dp"
+                    android:paddingEnd="8dp">
+
+                    <LinearLayout
+                        android:id="@+id/navHome"
+                        android:layout_width="0dp"
+                        android:layout_height="match_parent"
+                        android:layout_margin="6dp"
+                        android:layout_weight="1"
+                        android:gravity="center"
+                        android:orientation="vertical">
+
+                        <com.airbnb.lottie.LottieAnimationView
+                            android:id="@+id/iconHome"
+                            android:layout_width="75dp"
+                            android:layout_height="75dp"
+                            app:lottie_rawRes="@raw/icon_home"
+                            app:lottie_autoPlay="false"
+                            app:lottie_loop="false" />
+                    </LinearLayout>
+
+                    <LinearLayout
+                        android:id="@+id/navGallery"
+                        android:layout_width="0dp"
+                        android:layout_height="match_parent"
+                        android:layout_margin="4dp"
+                        android:layout_weight="1"
+                        android:gravity="center"
+                        android:orientation="vertical">
+
+                        <com.airbnb.lottie.LottieAnimationView
+                            android:id="@+id/iconGallery"
+                            android:layout_width="38dp"
+                            android:layout_height="38dp"
+                            app:lottie_rawRes="@raw/icon_gallery"
+                            app:lottie_autoPlay="false"
+                            app:lottie_loop="false" />
+                    </LinearLayout>
+
+                    <LinearLayout
+                        android:id="@+id/navMessages"
+                        android:layout_width="0dp"
+                        android:layout_height="match_parent"
+                        android:layout_margin="4dp"
+                        android:layout_weight="1"
+                        android:gravity="center"
+                        android:orientation="vertical">
+
+                        <com.airbnb.lottie.LottieAnimationView
+                            android:id="@+id/iconMessages"
+                            android:layout_width="32dp"
+                            android:layout_height="32dp"
+                            app:lottie_rawRes="@raw/icon_convert"
+                            app:lottie_autoPlay="false"
+                            app:lottie_loop="false" />
+                    </LinearLayout>
+
+                    <LinearLayout
+                        android:id="@+id/navProfile"
+                        android:layout_width="0dp"
+                        android:layout_height="match_parent"
+                        android:layout_margin="4dp"
+                        android:layout_weight="1"
+                        android:gravity="center"
+                        android:orientation="vertical">
+
+                        <com.airbnb.lottie.LottieAnimationView
+                            android:id="@+id/iconProfile"
+                            android:layout_width="35dp"
+                            android:layout_height="35dp"
+                            app:lottie_rawRes="@raw/icon_favorite"
+                            app:lottie_autoPlay="false"
+                            app:lottie_loop="false" />
+                    </LinearLayout>
+
+                </LinearLayout>
+            </FrameLayout>
+        </com.example.x.LiquidGlassView>
+
+        <com.google.android.material.card.MaterialCardView
+            android:id="@+id/cameraButton"
+            android:layout_width="71dp"
+            android:layout_height="match_parent"
+            android:layout_alignParentEnd="true"
+            android:clickable="true"
+            android:focusable="true"
+            android:foreground="?attr/selectableItemBackgroundBorderless"
+            app:cardCornerRadius="35dp"
+            app:cardBackgroundColor="#FFFFFF"
+            app:cardElevation="4dp">
+
+            <ImageView
+                android:id="@+id/iconCamera"
+                android:layout_width="45dp"
+                android:layout_height="45dp"
+                android:layout_gravity="center"
+                android:src="@drawable/ic_camera"
+                android:tint="#000000" />
+        </com.google.android.material.card.MaterialCardView>
+
+    </RelativeLayout>
+
+</RelativeLayout>

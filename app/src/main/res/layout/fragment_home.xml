@@ -1,0 +1,306 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/homeScroll"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:paddingTop="65dp"
+    android:paddingBottom="120dp"
+    android:clipToPadding="false"
+    android:background="@android:color/transparent"
+    android:overScrollMode="never">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:paddingStart="24dp"
+        android:paddingEnd="24dp"
+        android:paddingBottom="32dp">
+
+        <!-- App title & tagline -->
+        <TextView
+            android:id="@+id/homeTitle"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:fontFamily="@font/noedisplay_bold"
+            android:text="About us!"
+            android:textColor="#FFFFFF"
+            android:textSize="40sp"
+            android:maxLines="1" />
+
+        <TextView
+            android:id="@+id/homeSubtitle"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="4dp"
+            android:text="A polaroid photo experience"
+            android:textColor="#AAAAAA"
+            android:textSize="16sp"
+            android:fontFamily="@font/noedisplay_bold" />
+
+        <!-- SECTION 1: Capture -->
+        <LinearLayout
+            android:id="@+id/sectionCapture"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="32dp"
+            android:orientation="vertical"
+            android:background="@drawable/bg_card_dark"
+            android:padding="20dp">
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="01 • Capture"
+                android:textSize="12sp"
+                android:textColor="#888888"
+                android:fontFamily="@font/noedisplay_bold" />
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="8dp"
+                android:text="Freeze the moment."
+                android:textSize="22sp"
+                android:textColor="#FFFFFF"
+                android:fontFamily="@font/noedisplay_bold" />
+
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="10dp"
+                android:text="Open RetroCam, frame your shot, and capture it in a clean polaroid layout. Every photo is framed like a physical instant print so your gallery feels like a box of real memories, not just files."
+                android:textSize="15sp"
+                android:lineSpacingExtra="6dp"
+                android:textColor="#DDDDDD"
+                android:fontFamily="@font/urbanist_font"
+                android:breakStrategy="high_quality"
+                android:hyphenationFrequency="none" />
+
+        </LinearLayout>
+
+        <!-- SECTION 2: Write -->
+        <LinearLayout
+            android:id="@+id/sectionWrite"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="24dp"
+            android:orientation="vertical"
+            android:background="@drawable/bg_card_dark"
+            android:padding="20dp">
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="02 • Write"
+                android:textSize="12sp"
+                android:textColor="#888888"
+                android:fontFamily="@font/noedisplay_bold" />
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="8dp"
+                android:text="Your note, your story."
+                android:textSize="22sp"
+                android:textColor="#FFFFFF"
+                android:fontFamily="@font/noedisplay_bold" />
+
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="10dp"
+                android:text="Each polaroid has space for a short note. Add inside jokes, dates, places, or how you felt in that moment. The next time you open the picture, the note lives with it – like handwriting under a real print."
+                android:textSize="15sp"
+                android:lineSpacingExtra="6dp"
+                android:textColor="#DDDDDD"
+                android:fontFamily="@font/urbanist_font"
+                android:breakStrategy="high_quality"
+                android:hyphenationFrequency="none" />
+        </LinearLayout>
+
+        <!-- SECTION 3: Keep -->
+        <LinearLayout
+            android:id="@+id/sectionKeep"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="24dp"
+            android:orientation="vertical"
+            android:background="@drawable/bg_card_dark"
+            android:padding="20dp">
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="03 • Keep"
+                android:textSize="12sp"
+                android:textColor="#888888"
+                android:fontFamily="@font/noedisplay_bold" />
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="8dp"
+                android:text="Memories that stay."
+                android:textSize="22sp"
+                android:textColor="#FFFFFF"
+                android:fontFamily="@font/noedisplay_bold" />
+
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="10dp"
+                android:text="Saved polaroids go straight to your gallery in the same retro format, complete with your note. Scroll through your device and relive moments exactly how you captured them — soft, minimal, and timeless."
+                android:textSize="15sp"
+                android:lineSpacingExtra="6dp"
+                android:textColor="#DDDDDD"
+                android:fontFamily="@font/urbanist_font"
+                android:breakStrategy="high_quality"
+                android:hyphenationFrequency="none" />
+        </LinearLayout>
+
+        <!-- Vision section -->
+        <TextView
+            android:id="@+id/visionTitle"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="32dp"
+            android:text="Why RetroCam?"
+            android:textSize="20sp"
+            android:textColor="#FFFFFF"
+            android:fontFamily="@font/noedisplay_bold" />
+
+        <TextView
+            android:id="@+id/visionBody"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:text="RetroCam is for people who like their photos to feel slow, intentional, and personal. Instead of endless scrolling, it turns your gallery into a curated wall of polaroids — small pieces of your life, carefully framed and softly captioned."
+            android:textSize="15sp"
+            android:lineSpacingExtra="6dp"
+            android:textColor="#DDDDDD"
+            android:fontFamily="@font/urbanist_font"
+            android:breakStrategy="high_quality"
+            android:hyphenationFrequency="none" />
+
+        <!-- Made by -->
+        <TextView
+            android:id="@+id/madeByTitle"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="32dp"
+            android:text="This app was made by:"
+            android:textSize="16sp"
+            android:textColor="#FFFFFF"
+            android:fontFamily="@font/noedisplay_bold" />
+
+        <!-- Horizontal dev scroller -->
+        <HorizontalScrollView
+            android:id="@+id/devScroller"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="16dp"
+            android:overScrollMode="never"
+            android:scrollbars="none">
+
+            <LinearLayout
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:orientation="horizontal">
+
+                <!-- Dev 1 -->
+                <LinearLayout
+                    android:layout_width="220dp"
+                    android:layout_height="wrap_content"
+                    android:layout_marginEnd="12dp"
+                    android:orientation="vertical"
+                    android:background="@drawable/bg_dev_card"
+                    android:padding="16dp">
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="Richik Chaudhuri"
+                        android:textSize="16sp"
+                        android:textColor="#FFFFFF"
+                        android:fontFamily="@font/noedisplay_bold" />
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="4dp"
+                        android:text="Developer and Designer"
+                        android:textSize="13sp"
+                        android:textColor="#BBBBBB"
+                        android:fontFamily="@font/noedisplay_bold" />
+                </LinearLayout>
+
+                <!-- Dev 2 -->
+                <LinearLayout
+                    android:layout_width="220dp"
+                    android:layout_height="wrap_content"
+                    android:layout_marginEnd="12dp"
+                    android:orientation="vertical"
+                    android:background="@drawable/bg_dev_card"
+                    android:padding="16dp">
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="Suraj B"
+                        android:textSize="16sp"
+                        android:textColor="#FFFFFF"
+                        android:fontFamily="@font/noedisplay_bold" />
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="4dp"
+                        android:text="Idealist and Designer"
+                        android:textSize="13sp"
+                        android:textColor="#BBBBBB"
+                        android:fontFamily="@font/noedisplay_bold" />
+                </LinearLayout>
+
+                <!-- Dev 3 -->
+                <LinearLayout
+                    android:layout_width="220dp"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical"
+                    android:background="@drawable/bg_dev_card"
+                    android:padding="16dp">
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="Sushant Deo"
+                        android:textSize="16sp"
+                        android:textColor="#FFFFFF"
+                        android:fontFamily="@font/noedisplay_bold" />
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="4dp"
+                        android:text="Tester"
+                        android:textSize="13sp"
+                        android:textColor="#BBBBBB"
+                        android:fontFamily="@font/noedisplay_bold" />
+                </LinearLayout>
+
+            </LinearLayout>
+        </HorizontalScrollView>
+
+        <TextView
+            android:id="@+id/guidanceText"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="12dp"
+            android:text="under the guidance of Prof. Indra R"
+            android:textSize="13sp"
+            android:textColor="#888888"
+            android:fontFamily="@font/noedisplay_bold" />
+
+    </LinearLayout>
+</ScrollView>

@@ -1,0 +1,136 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:orientation="vertical"
+    android:padding="24dp"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:background="@drawable/dialog_bg"
+    android:gravity="center_horizontal">
+
+    <!-- Title -->
+    <TextView
+        android:text="Settings"
+        android:textSize="24sp"
+        android:textStyle="bold"
+        android:fontFamily="@font/noedisplay_bold"
+        android:textColor="#FFFFFF"
+        android:layout_marginBottom="24dp"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"/>
+
+    <!-- Change Profile Picture -->
+    <LinearLayout
+        android:id="@+id/btnProfilePicture"
+        android:orientation="horizontal"
+        android:background="@drawable/dialog_button_outlined"
+        android:padding="16dp"
+        android:gravity="center_vertical"
+        android:layout_marginBottom="12dp"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content">
+
+        <ImageView
+            android:src="@drawable/ic_profile"
+            android:layout_width="24dp"
+            android:layout_height="24dp"
+            android:tint="#FFFFFF"
+            android:layout_marginEnd="16dp"/>
+
+        <TextView
+            android:text="Change Profile Picture"
+            android:textSize="16sp"
+            android:fontFamily="@font/urbanist_font"
+            android:textColor="#FFFFFF"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"/>
+    </LinearLayout>
+
+    <!-- Refresh Cache -->
+    <LinearLayout
+        android:id="@+id/btnRefreshCache"
+        android:orientation="horizontal"
+        android:background="@drawable/dialog_button_outlined"
+        android:padding="16dp"
+        android:gravity="center_vertical"
+        android:layout_marginBottom="12dp"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content">
+
+        <ImageView
+            android:src="@drawable/ic_refresh"
+            android:layout_width="24dp"
+            android:layout_height="24dp"
+            android:tint="#FFFFFF"
+            android:layout_marginEnd="16dp"/>
+
+        <TextView
+            android:text="Refresh Cache"
+            android:textSize="16sp"
+            android:fontFamily="@font/urbanist_font"
+            android:textColor="#FFFFFF"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"/>
+    </LinearLayout>
+
+    <!-- Test Notification -->
+    <LinearLayout
+        android:id="@+id/btnTestNotification"
+        android:orientation="horizontal"
+        android:background="@drawable/dialog_button_outlined"
+        android:padding="16dp"
+        android:gravity="center_vertical"
+        android:layout_marginBottom="12dp"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content">
+
+        <ImageView
+            android:src="@drawable/ic_bell"
+            android:layout_width="24dp"
+            android:layout_height="24dp"
+            android:tint="#FFFFFF"
+            android:layout_marginEnd="16dp"/>
+
+        <TextView
+            android:text="Test Notification"
+            android:textSize="16sp"
+            android:fontFamily="@font/urbanist_font"
+            android:textColor="#FFFFFF"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"/>
+    </LinearLayout>
+
+    <!-- Divider -->
+    <View
+        android:layout_width="match_parent"
+        android:layout_height="1dp"
+        android:background="#333333"
+        android:layout_marginVertical="12dp"/>
+
+    <!-- Log Out -->
+    <LinearLayout
+        android:id="@+id/btnLogoutSetting"
+        android:orientation="horizontal"
+        android:background="@drawable/dialog_button_filled"
+        android:padding="16dp"
+        android:gravity="center"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content">
+
+        <ImageView
+            android:src="@drawable/ic_logout"
+            android:layout_width="24dp"
+            android:layout_height="24dp"
+            android:tint="#000000"
+            android:layout_marginEnd="12dp"/>
+
+        <TextView
+            android:text="Log Out"
+            android:textSize="16sp"
+            android:textStyle="bold"
+            android:fontFamily="@font/noedisplay_bold"
+            android:textColor="#000000"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"/>
+    </LinearLayout>
+
+</LinearLayout>

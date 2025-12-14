@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Smaller screens get tighter spacing -->
+    <dimen name="screen_padding_horizontal">16dp</dimen>
+    <dimen name="header_margin_top">48dp</dimen>
+    <dimen name="section_spacing">16dp</dimen>
+    <dimen name="text_title_large">28sp</dimen>
+    <dimen name="button_height">48dp</dimen>
+</resources>

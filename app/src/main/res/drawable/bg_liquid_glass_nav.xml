@@ -1,0 +1,64 @@
+<?xml version="1.0" encoding="utf-8"?>
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    
+    <!-- Apple-style thin glass base - very light tint -->
+    <item>
+        <shape android:shape="rectangle">
+            <solid android:color="#60303030"/>
+            <corners android:radius="35dp"/>
+        </shape>
+    </item>
+    
+    <!-- Subtle white vibrancy overlay (Apple's vibrancy effect) -->
+    <item>
+        <shape android:shape="rectangle">
+            <gradient
+                android:startColor="#18FFFFFF"
+                android:centerColor="#08FFFFFF"
+                android:endColor="#15FFFFFF"
+                android:angle="90"/>
+            <corners android:radius="35dp"/>
+        </shape>
+    </item>
+    
+    <!-- Top specular highlight (like light hitting glass) -->
+    <item android:top="0dp" android:left="30dp" android:right="30dp" android:bottom="62dp">
+        <shape android:shape="rectangle">
+            <gradient
+                android:startColor="#25FFFFFF"
+                android:endColor="#00FFFFFF"
+                android:angle="270"/>
+            <corners 
+                android:topLeftRadius="35dp"
+                android:topRightRadius="35dp"
+                android:bottomLeftRadius="0dp"
+                android:bottomRightRadius="0dp"/>
+        </shape>
+    </item>
+    
+    <!-- Inner shadow at bottom (depth illusion) -->
+    <item android:top="58dp" android:left="10dp" android:right="10dp">
+        <shape android:shape="rectangle">
+            <gradient
+                android:startColor="#00000000"
+                android:endColor="#10000000"
+                android:angle="270"/>
+            <corners 
+                android:topLeftRadius="0dp"
+                android:topRightRadius="0dp"
+                android:bottomLeftRadius="35dp"
+                android:bottomRightRadius="35dp"/>
+        </shape>
+    </item>
+    
+    <!-- Premium thin border (Apple's subtle glass edge) -->
+    <item>
+        <shape android:shape="rectangle">
+            <stroke
+                android:width="0.5dp"
+                android:color="#30FFFFFF"/>
+            <corners android:radius="35dp"/>
+        </shape>
+    </item>
+    
+</layer-list>

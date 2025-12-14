@@ -1,0 +1,83 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="300dp"
+    android:layout_height="320dp"
+    android:orientation="vertical"
+    android:gravity="center"
+    android:layout_marginHorizontal="8dp"
+    android:layout_gravity="center">
+
+    <!-- Story Card -->
+    <com.google.android.material.card.MaterialCardView
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_gravity="center"
+        android:layout_weight="1"
+        android:foreground="?attr/selectableItemBackground"
+        app:cardBackgroundColor="#111111"
+        app:cardCornerRadius="0dp"
+        app:cardElevation="6dp"
+        app:strokeColor="#FFFFFF"
+        app:strokeWidth="0dp">
+
+        <!-- Use ConstraintLayout so we can pin the progress bar to the bottom -->
+        <androidx.constraintlayout.widget.ConstraintLayout
+            android:layout_width="match_parent"
+            android:layout_height="290dp"
+            android:padding="20dp">
+
+            <LinearLayout
+                android:id="@+id/cardContent"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_marginBottom="12dp"
+                android:gravity="center"
+                android:orientation="vertical"
+                app:layout_constraintBottom_toTopOf="@+id/storyProgress"
+                app:layout_constraintEnd_toEndOf="parent"
+                app:layout_constraintStart_toStartOf="parent"
+                app:layout_constraintTop_toTopOf="parent">
+
+                <TextView
+                    android:id="@+id/storyTitle"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginBottom="8dp"
+                    android:fontFamily="@font/noedisplay_bold"
+                    android:gravity="center"
+                    android:text="Fact Title"
+                    android:textColor="#FFFFFF"
+                    android:textSize="20sp"
+                    android:textStyle="bold" />
+
+                <TextView
+                    android:id="@+id/storySubtitle"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:fontFamily="@font/urbanist_font"
+                    android:gravity="center"
+                    android:lineSpacingExtra="3dp"
+                    android:text="A short, beautiful story about Polaroid history that draws you in."
+                    android:textColor="#DDDDDD"
+                    android:textSize="15sp" />
+            </LinearLayout>
+
+            <!-- Progress bar anchored to the bottom inside the card -->
+            <ProgressBar
+                android:id="@+id/storyProgress"
+                style="?android:attr/progressBarStyleHorizontal"
+                android:layout_width="0dp"
+                android:layout_height="6dp"
+                android:backgroundTint="#333333"
+                android:indeterminate="false"
+                android:max="100"
+                android:progress="0"
+                android:progressTint="#FFFFFF"
+                app:layout_constraintBottom_toBottomOf="parent"
+                app:layout_constraintEnd_toEndOf="parent"
+                app:layout_constraintStart_toStartOf="parent" />
+        </androidx.constraintlayout.widget.ConstraintLayout>
+    </com.google.android.material.card.MaterialCardView>
+
+</LinearLayout>

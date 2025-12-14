@@ -1,0 +1,399 @@
+<?xml version="1.0" encoding="utf-8"?>
+<RelativeLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:id="@+id/rootPolaroid"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@android:color/transparent"
+    android:padding="16dp">
+
+    <LinearLayout
+        android:id="@+id/centerWrapper"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:orientation="vertical"
+        android:gravity="center"
+        android:paddingTop="32dp"
+        android:paddingBottom="32dp">
+
+        <com.google.android.material.card.MaterialCardView
+            android:id="@+id/polaroidCard"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_margin="8dp"
+            app:cardCornerRadius="12dp"
+            app:cardElevation="12dp"
+            app:cardUseCompatPadding="true"
+            app:strokeColor="#EEEEEE"
+            app:strokeWidth="1dp"
+            app:cardBackgroundColor="#FFFFFF"
+            android:layout_gravity="center"
+            android:padding="0dp">
+
+            <LinearLayout
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:paddingLeft="16dp"
+                android:paddingRight="16dp"
+                android:paddingTop="16dp"
+                android:paddingBottom="50dp"
+                android:gravity="center">
+
+                <FrameLayout
+                    android:layout_width="300dp"
+                    android:layout_height="340dp"
+                    android:clipToPadding="false"
+                    android:background="#F8F8F8">
+
+                    <ImageView
+                        android:id="@+id/polaroidImage"
+                        android:layout_width="match_parent"
+                        android:layout_height="match_parent"
+                        android:scaleType="centerCrop"
+                        android:contentDescription="Polaroid photo" />
+                </FrameLayout>
+
+                <TextView
+                    android:id="@+id/polaroidCaption"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="16dp"
+                    android:text="                        "
+                    android:textColor="#555555"
+                    android:textSize="25sp"
+                    android:fontFamily="@font/urbanist_font"
+                    android:letterSpacing="0.03"
+                    android:visibility="visible" />
+            </LinearLayout>
+
+        </com.google.android.material.card.MaterialCardView>
+
+        <!-- Filter hint -->
+        <TextView
+            android:id="@+id/filterHint"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="Tap photo to change filter"
+            android:textColor="#888888"
+            android:textSize="13sp"
+            android:fontFamily="@font/urbanist_font"
+            android:layout_marginTop="8dp"
+            android:visibility="gone" />
+
+        <LinearLayout
+            android:id="@+id/controlsContainer"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:gravity="center_horizontal"
+            android:layout_marginTop="16dp"
+            android:visibility="gone"
+            android:alpha="0">
+
+            <!-- Submit button - immediately below polaroid -->
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btnProceed"
+                android:layout_width="wrap_content"
+                android:layout_height="52dp"
+                android:visibility="gone"
+                android:text="Submit"
+                android:textAllCaps="false"
+                android:textSize="18sp"
+                android:fontFamily="@font/noedisplay_bold"
+                android:paddingStart="48dp"
+                android:paddingEnd="48dp"
+                app:cornerRadius="7dp"
+                app:backgroundTint="#FFFFFF"
+                android:textColor="#000000" />
+
+            <!-- Initial buttons row - shown first -->
+            <LinearLayout
+                android:id="@+id/initialButtonsRow"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:orientation="horizontal"
+                android:gravity="center"
+                android:layout_marginTop="0dp">
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/btnAddNote"
+                    android:layout_width="160dp"
+                    android:layout_height="52dp"
+                    android:layout_marginEnd="12dp"
+                    android:insetLeft="0dp"
+                    android:insetTop="0dp"
+                    android:insetRight="0dp"
+                    android:insetBottom="0dp"
+                    android:padding="0dp"
+                    android:text="Add a note"
+                    android:textAllCaps="false"
+                    android:textSize="18sp"
+                    android:textColor="#000000"
+                    android:fontFamily="@font/noedisplay_bold"
+                    android:gravity="center"
+                    app:cornerRadius="7dp"
+                    app:strokeWidth="0dp"
+                    app:backgroundTint="#FFFFFF" />
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/btnContinue"
+                    android:layout_width="160dp"
+                    android:layout_height="52dp"
+                    android:insetLeft="0dp"
+                    android:insetTop="0dp"
+                    android:insetRight="0dp"
+                    android:insetBottom="0dp"
+                    android:padding="0dp"
+                    android:text="Continue"
+                    android:textAllCaps="false"
+                    android:textSize="18sp"
+                    android:textColor="#FFFFFF"
+                    android:fontFamily="@font/noedisplay_bold"
+                    android:gravity="center"
+                    app:cornerRadius="7dp"
+                    app:strokeColor="#FFFFFF"
+                    app:strokeWidth="2dp"
+                    app:backgroundTint="#000000" />
+            </LinearLayout>
+
+            <!-- Result text -->
+            <TextView
+                android:id="@+id/resultText"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="Your photo was RETROFIED"
+                android:textColor="#FFFFFF"
+                android:textSize="18sp"
+                android:fontFamily="@font/noedisplay_bold"
+                android:layout_marginTop="20dp"
+                android:letterSpacing="0.01"
+                android:maxLines="1" />
+
+            <!-- Note input - below buttons -->
+            <com.google.android.material.textfield.TextInputLayout
+                android:id="@+id/noteInputLayout"
+                style="@style/Widget.MaterialComponents.TextInputLayout.OutlinedBox"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="12dp"
+                android:hint="Write something..."
+                app:boxBackgroundColor="#0A0A0A"
+                app:boxBackgroundMode="outline"
+                app:boxStrokeColor="#FFFFFF"
+                app:boxStrokeWidth="2dp"
+                app:hintTextColor="#888888"
+                android:visibility="gone">
+
+                <com.google.android.material.textfield.TextInputEditText
+                    android:id="@+id/noteEditText"
+                    android:layout_width="match_parent"
+                    android:layout_height="100dp"
+                    android:minLines="4"
+                    android:maxLines="4"
+                    android:inputType="textMultiLine|textCapSentences"
+                    android:gravity="top|start"
+                    android:padding="16dp"
+                    android:textColor="#FFFFFF"
+                    android:textColorHint="#888888"
+                    android:fontFamily="@font/urbanist_font"
+                    android:textSize="15sp" />
+            </com.google.android.material.textfield.TextInputLayout>
+
+            <!-- Location input row -->
+            <LinearLayout
+                android:id="@+id/locationInputRow"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="horizontal"
+                android:gravity="center_vertical"
+                android:layout_marginTop="12dp"
+                android:visibility="gone">
+
+                <com.google.android.material.textfield.TextInputLayout
+                    android:id="@+id/locationInputLayout"
+                    style="@style/Widget.MaterialComponents.TextInputLayout.OutlinedBox"
+                    android:layout_width="0dp"
+                    android:layout_weight="1"
+                    android:layout_height="wrap_content"
+                    android:hint="Location"
+                    app:boxBackgroundColor="#0A0A0A"
+                    app:boxBackgroundMode="outline"
+                    app:boxStrokeColor="#FFFFFF"
+                    app:boxStrokeWidth="2dp"
+                    app:hintTextColor="#888888"
+                    app:startIconDrawable="@android:drawable/ic_menu_mylocation"
+                    app:startIconTint="#888888">
+
+                    <com.google.android.material.textfield.TextInputEditText
+                        android:id="@+id/locationEditText"
+                        android:layout_width="match_parent"
+                        android:layout_height="52dp"
+                        android:maxLines="1"
+                        android:inputType="text"
+                        android:textColor="#FFFFFF"
+                        android:textColorHint="#888888"
+                        android:fontFamily="@font/urbanist_font"
+                        android:textSize="15sp" />
+                </com.google.android.material.textfield.TextInputLayout>
+
+                <!-- Lottie Location Pin with white border -->
+                <com.google.android.material.card.MaterialCardView
+                    android:id="@+id/locationPinCard"
+                    android:layout_width="52dp"
+                    android:layout_height="52dp"
+                    android:layout_marginStart="10dp"
+                    app:cardCornerRadius="7dp"
+                    app:cardElevation="0dp"
+                    app:strokeColor="#FFFFFF"
+                    app:strokeWidth="2dp"
+                    app:cardBackgroundColor="#000000">
+
+                    <com.airbnb.lottie.LottieAnimationView
+                        android:id="@+id/btnUseCurrentLocation"
+                        android:layout_width="match_parent"
+                        android:layout_height="match_parent"
+                        android:layout_gravity="center"
+                        android:padding="8dp"
+                        app:lottie_rawRes="@raw/location_pin"
+                        app:lottie_autoPlay="false"
+                        app:lottie_loop="false" />
+                </com.google.android.material.card.MaterialCardView>
+            </LinearLayout>
+
+            <!-- Final action buttons -->
+            <LinearLayout
+                android:id="@+id/finalActionsRow"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:orientation="horizontal"
+                android:layout_marginTop="16dp"
+                android:gravity="center"
+                android:visibility="gone">
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/btnSave"
+                    android:layout_width="160dp"
+                    android:layout_height="52dp"
+                    android:text="Save"
+                    android:textAllCaps="false"
+                    android:textSize="18sp"
+                    android:fontFamily="@font/noedisplay_bold"
+                    android:gravity="center"
+                    android:layout_marginEnd="12dp"
+                    android:insetLeft="0dp"
+                    android:insetTop="0dp"
+                    android:insetRight="0dp"
+                    android:insetBottom="0dp"
+                    app:cornerRadius="7dp"
+                    app:strokeColor="#FFFFFF"
+                    app:strokeWidth="2dp"
+                    app:backgroundTint="#000000"
+                    android:textColor="#FFFFFF" />
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/btnPost"
+                    android:layout_width="160dp"
+                    android:layout_height="52dp"
+                    android:text="Favourite"
+                    android:textAllCaps="false"
+                    android:textSize="18sp"
+                    android:fontFamily="@font/noedisplay_bold"
+                    android:gravity="center"
+                    android:insetLeft="0dp"
+                    android:insetTop="0dp"
+                    android:insetRight="0dp"
+                    android:insetBottom="0dp"
+                    app:cornerRadius="7dp"
+                    app:strokeWidth="0dp"
+                    app:backgroundTint="#FFFFFF"
+                    android:textColor="#000000" />
+            </LinearLayout>
+
+        </LinearLayout>
+
+    </LinearLayout>
+
+    <!-- Loader Group - Center of screen -->
+    <LinearLayout
+        android:id="@+id/loaderGroup"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_centerInParent="true"
+        android:orientation="vertical"
+        android:gravity="center"
+        android:padding="32dp">
+
+        <!-- Circular progress container -->
+        <RelativeLayout
+            android:layout_width="160dp"
+            android:layout_height="160dp"
+            android:layout_marginBottom="24dp">
+
+            <!-- Background circle -->
+            <ProgressBar
+                android:id="@+id/progressBarBackground"
+                style="?android:attr/progressBarStyleHorizontal"
+                android:layout_width="160dp"
+                android:layout_height="160dp"
+                android:indeterminate="false"
+                android:max="100"
+                android:progress="100"
+                android:progressDrawable="@drawable/circular_progress_background"
+                android:rotation="-90" />
+
+            <!-- Actual progress circle -->
+            <ProgressBar
+                android:id="@+id/progressBar"
+                style="?android:attr/progressBarStyleHorizontal"
+                android:layout_width="160dp"
+                android:layout_height="160dp"
+                android:indeterminate="false"
+                android:max="100"
+                android:progress="0"
+                android:progressDrawable="@drawable/circular_progress"
+                android:rotation="-90" />
+
+            <!-- Center percentage text -->
+            <TextView
+                android:id="@+id/progressPercentage"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_centerInParent="true"
+                android:text="0%"
+                android:textColor="#FFFFFF"
+                android:textSize="38sp"
+                android:fontFamily="@font/noedisplay_bold" />
+        </RelativeLayout>
+
+        <!-- Step description under the circular progress -->
+        <TextView
+            android:id="@+id/progressText"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="Getting your picture"
+            android:textColor="#FFFFFF"
+            android:fontFamily="@font/urbanist_font"
+            android:textSize="16sp"
+            android:layout_marginTop="8dp" />
+
+    </LinearLayout>
+
+    <!-- Bottom hint message -->
+    <TextView
+        android:id="@+id/processingHint"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_alignParentBottom="true"
+        android:layout_centerHorizontal="true"
+        android:text="Image processing may take a moment"
+        android:textColor="#666666"
+        android:fontFamily="@font/urbanist_font"
+        android:textSize="13sp"
+        android:gravity="center"
+        android:layout_marginBottom="32dp"
+        android:layout_marginStart="16dp"
+        android:layout_marginEnd="16dp"
+        android:maxLines="1" />
+
+</RelativeLayout>

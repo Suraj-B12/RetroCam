@@ -1,0 +1,44 @@
+# Gradle
+.gradle/
+build/
+!gradle/wrapper/gradle-wrapper.jar
+
+# Android
+*.apk
+*.ap_
+*.aab
+*.dex
+*.class
+
+# Local configuration
+local.properties
+*.iml
+.idea/
+.DS_Store
+
+# Signing
+*.jks
+*.keystore
+
+# Generated files
+captures/
+.externalNativeBuild/
+.cxx/
+
+# Logs
+*.log
+*_log.txt
+log.txt
+error.txt
+errors.txt
+
+# Firebase & API Configuration (SENSITIVE)
+app/google-services.json
+google-services.json
+firebase.json
+.firebaserc
+
+# Local secrets & environment
+*.env
+.env.*
+secrets/

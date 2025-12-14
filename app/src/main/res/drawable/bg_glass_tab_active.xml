@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="utf-8"?>
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    
+    <!-- Active tab glass background -->
+    <item>
+        <shape android:shape="rectangle">
+            <gradient
+                android:startColor="#F0FFFFFF"
+                android:endColor="#D0FFFFFF"
+                android:angle="90"/>
+            <corners android:radius="14dp"/>
+        </shape>
+    </item>
+    
+    <!-- Inner highlight -->
+    <item android:top="1dp" android:left="2dp" android:right="2dp">
+        <shape android:shape="rectangle">
+            <gradient
+                android:startColor="#80FFFFFF"
+                android:endColor="#00FFFFFF"
+                android:angle="270"/>
+            <corners 
+                android:topLeftRadius="13dp"
+                android:topRightRadius="13dp"
+                android:bottomLeftRadius="2dp"
+                android:bottomRightRadius="2dp"/>
+        </shape>
+    </item>
+    
+    <!-- Subtle shadow at bottom -->
+    <item android:top="0dp">
+        <shape android:shape="rectangle">
+            <gradient
+                android:startColor="#00000000"
+                android:endColor="#10000000"
+                android:angle="270"/>
+            <corners android:radius="14dp"/>
+        </shape>
+    </item>
+    
+</layer-list>
