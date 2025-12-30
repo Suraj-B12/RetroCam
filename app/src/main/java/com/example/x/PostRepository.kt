@@ -62,6 +62,13 @@ class PostRepository private constructor(context: Context) {
      */
     val posts: Flow<List<SocialManager.SocialPost>> = postsWithUser
     
+    /**
+     * Get current snapshot of all posts (for one-time access without Flow).
+     */
+    suspend fun getPostsSnapshot(): List<SocialManager.SocialPost> {
+        return postDao.getAllPostsWithUser().map { it.toSocialPost() }
+    }
+    
     // ========== SYNC OPERATIONS ==========
     
     /**
@@ -111,12 +118,12 @@ class PostRepository private constructor(context: Context) {
         val toInsert = remotePosts
             .filter { it.postId !in localIds }
             .map { remote ->
-                // Cache image to disk
-                val cachedPath = if (remote.imageData.isNotEmpty()) {
+                // For Cloudinary posts, use URL; for legacy posts, cache Base64 to disk
+                val cachedPath = if (remote.imageUrl.isEmpty() && remote.imageData.isNotEmpty()) {
                     ImageCacheManager.saveImageToCache(context, remote.postId, remote.imageData) ?: ""
                 } else ""
                 
-                // Create entity with cached path, clear base64 to save space
+                // Create entity with Cloudinary URL or cached path
                 PostEntity.fromSocialPost(remote, version = 0L).copy(
                     cachedImagePath = cachedPath,
                     imageData = ""  // Don't store base64 in Room
@@ -132,9 +139,10 @@ class PostRepository private constructor(context: Context) {
             
             val likesChanged = local.likes != remote.likes
             val likedByChanged = local.likedByHash != remoteLikedByHash
+            val commentCountChanged = local.commentCount != remote.commentCount
             
-            if (likesChanged || likedByChanged) {
-                PostStatsUpdate(remote.postId, remote.likes, remoteLikedByJson, remoteLikedByHash, local.version)
+            if (likesChanged || likedByChanged || commentCountChanged) {
+                PostStatsUpdate(remote.postId, remote.likes, remoteLikedByJson, remoteLikedByHash, remote.commentCount, local.version)
             } else {
                 null
             }
@@ -161,23 +169,15 @@ class PostRepository private constructor(context: Context) {
     
     /**
      * Sync users referenced in posts.
+     * ALWAYS upserts all users to keep profile pictures fresh.
      */
     private suspend fun syncUsersFromPosts(posts: List<SocialManager.SocialPost>) {
-        // Collect unique userIds
-        val userIds = posts.map { it.userId }.distinct()
+        if (posts.isEmpty()) return
         
-        // Fetch users we don't have
-        val existingUserIds = userDao.getAllUserIds().toSet()
-        val missingUserIds = userIds.filter { it !in existingUserIds }
-        
-        if (missingUserIds.isEmpty()) return
-        
-        Log.d(TAG, "Syncing ${missingUserIds.size} users")
-        
-        // Create user entities from post data (profilePicture fetched separately)
-        val usersToInsert = posts
-            .filter { it.userId in missingUserIds }
+        // Create user entities from ALL posts (upsert = insert or update)
+        val usersToUpsert = posts
             .distinctBy { it.userId }
+            .filter { it.userId.isNotEmpty() }
             .map { post ->
                 UserEntity(
                     userId = post.userId,
@@ -188,8 +188,13 @@ class PostRepository private constructor(context: Context) {
                 )
             }
         
+        if (usersToUpsert.isEmpty()) return
+        
+        Log.d(TAG, "Upserting ${usersToUpsert.size} users (fresh profile pictures)")
+        
         SyncCoordinator.withCacheWrite("syncUsers") {
-            userDao.insertUsers(usersToInsert)
+            // REPLACE on conflict = always update with fresh data
+            userDao.insertUsers(usersToUpsert)
         }
     }
     
@@ -209,8 +214,17 @@ class PostRepository private constructor(context: Context) {
                             val postId = child.child("postId").getValue(String::class.java) ?: ""
                             val userId = child.child("userId").getValue(String::class.java) ?: ""
                             val username = child.child("username").getValue(String::class.java) ?: "Anonymous"
+                            
+                            // Cloudinary fields (v2 posts)
+                            val imageUrl = child.child("imageUrl").getValue(String::class.java) ?: ""
+                            val imagePublicId = child.child("imagePublicId").getValue(String::class.java) ?: ""
+                            
+                            // Legacy Base64 field (v1 posts)
                             val imageData = child.child("imageData").getValue(String::class.java) ?: ""
-                            val profilePicture = child.child("profilePicture").getValue(String::class.java) ?: ""
+                            
+                            // Prefer profilePictureUrl (Cloudinary) embedded in post, fallback to profilePicture (legacy)
+                            val profilePicture = child.child("profilePictureUrl").getValue(String::class.java)?.takeIf { it.isNotEmpty() }
+                                ?: child.child("profilePicture").getValue(String::class.java) ?: ""
                             val caption = child.child("caption").getValue(String::class.java) ?: ""
                             val location = child.child("location").getValue(String::class.java) ?: ""
                             val likes = child.child("likes").getValue(Int::class.java) ?: 0
@@ -221,7 +235,7 @@ class PostRepository private constructor(context: Context) {
                                 if (createdAtIST.isNotEmpty()) {
                                     ISTTimestamp.parseISO(createdAtIST)
                                 } else {
-                                    System.currentTimeMillis()
+                                    child.child("createdAt").getValue(Long::class.java) ?: System.currentTimeMillis()
                                 }
                             } catch (e: Exception) {
                                 Log.w(TAG, "Failed to parse createdAtIST: $createdAtIST")
@@ -247,9 +261,24 @@ class PostRepository private constructor(context: Context) {
                                 }
                             }
                             
+                            // Get comment count - either from field or count children
+                            val commentCount = child.child("commentCount").getValue(Int::class.java)
+                                ?: child.child("comments").childrenCount.toInt()
+                            
                             posts.add(SocialManager.SocialPost(
-                                postId, userId, username, imageData, profilePicture,
-                                caption, location, likes, likedByList, createdAt
+                                postId = postId,
+                                userId = userId,
+                                username = username,
+                                imageUrl = imageUrl,
+                                imagePublicId = imagePublicId,
+                                imageData = imageData,
+                                profilePicture = profilePicture,
+                                caption = caption,
+                                location = location,
+                                likes = likes,
+                                likedBy = likedByList,
+                                commentCount = commentCount,
+                                createdAt = createdAt
                             ))
                         } catch (e: Exception) {
                             Log.e(TAG, "Error parsing post", e)
@@ -305,9 +334,9 @@ class PostRepository private constructor(context: Context) {
                 val newLikedByHash = PostEntity.computeHash(newLikedByJson)
                 val newVersion = originalPost.version + 1
                 
-                // Optimistic update
+                // Optimistic update (use updateLikeStats to preserve fresh commentCount in DB)
                 SyncCoordinator.withCacheWrite("toggleLike:$postId") {
-                    postDao.updateStats(postId, newLikes, newLikedByJson, newLikedByHash, newVersion, ISTTimestamp.now())
+                    postDao.updateLikeStats(postId, newLikes, newLikedByJson, newLikedByHash, newVersion, ISTTimestamp.now())
                 }
                 Log.d(TAG, "Optimistic update: $postId -> $newLikes likes")
                 
@@ -317,7 +346,7 @@ class PostRepository private constructor(context: Context) {
                         if (serverLikeCount != newLikes) {
                             scope.launch {
                                 SyncCoordinator.withCacheWrite("reconcile:$postId") {
-                                    postDao.updateStats(postId, serverLikeCount, newLikedByJson, newLikedByHash, newVersion, ISTTimestamp.now())
+                                    postDao.updateLikeStats(postId, serverLikeCount, newLikedByJson, newLikedByHash, newVersion, ISTTimestamp.now())
                                 }
                             }
                         }
@@ -327,7 +356,7 @@ class PostRepository private constructor(context: Context) {
                         scope.launch {
                             SyncCoordinator.withCacheWrite("rollback:$postId") {
                                 val originalHash = PostEntity.computeHash(originalLikedByJson)
-                                postDao.updateStats(postId, originalLikes, originalLikedByJson, originalHash, originalPost.version, ISTTimestamp.now())
+                                postDao.updateLikeStats(postId, originalLikes, originalLikedByJson, originalHash, originalPost.version, ISTTimestamp.now())
                             }
                             Log.d(TAG, "Rollback: $postId")
                         }
@@ -363,6 +392,9 @@ class PostRepository private constructor(context: Context) {
                             }
                             Log.d(TAG, "Rollback delete: $postId")
                         }
+                    } else if (success) {
+                        // Clean up Cloudinary storage
+                        CloudinaryService.deletePostImage(postId)
                     }
                     onComplete(success)
                 }
@@ -429,5 +461,16 @@ class PostRepository private constructor(context: Context) {
         PostDatabase.clearInstance()
         clearInstance()
         Log.d(TAG, "Cache cleared")
+    }
+    
+    /**
+     * Clear only the user cache (for refreshing profile pictures).
+     * This forces fresh user data to be fetched from Firebase on next sync.
+     */
+    suspend fun clearUserCache() {
+        SyncCoordinator.withCacheWrite("clearUserCache") {
+            userDao.clearAll()
+        }
+        Log.d(TAG, "User cache cleared")
     }
 }

@@ -188,17 +188,32 @@
                 <com.google.android.material.textfield.TextInputEditText
                     android:id="@+id/noteEditText"
                     android:layout_width="match_parent"
-                    android:layout_height="100dp"
-                    android:minLines="4"
-                    android:maxLines="4"
-                    android:inputType="textMultiLine|textCapSentences"
-                    android:gravity="top|start"
-                    android:padding="16dp"
+                    android:layout_height="56dp"
+                    android:maxLines="1"
+                    android:inputType="text|textCapSentences"
+                    android:gravity="center_vertical|start"
+                    android:paddingStart="16dp"
+                    android:paddingEnd="16dp"
                     android:textColor="#FFFFFF"
                     android:textColorHint="#888888"
                     android:fontFamily="@font/urbanist_font"
-                    android:textSize="15sp" />
+                    android:textSize="15sp"
+                    android:maxLength="20" />
             </com.google.android.material.textfield.TextInputLayout>
+
+            <!-- Character counter for caption -->
+            <TextView
+                android:id="@+id/captionCharCounter"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="0/20"
+                android:textColor="#888888"
+                android:textSize="12sp"
+                android:fontFamily="@font/urbanist_font"
+                android:gravity="end"
+                android:paddingEnd="8dp"
+                android:paddingTop="4dp"
+                android:visibility="gone" />
 
             <!-- Location input row -->
             <LinearLayout
@@ -234,7 +249,8 @@
                         android:textColor="#FFFFFF"
                         android:textColorHint="#888888"
                         android:fontFamily="@font/urbanist_font"
-                        android:textSize="15sp" />
+                        android:textSize="15sp"
+                        android:maxLength="30" />
                 </com.google.android.material.textfield.TextInputLayout>
 
                 <!-- Lottie Location Pin with white border -->

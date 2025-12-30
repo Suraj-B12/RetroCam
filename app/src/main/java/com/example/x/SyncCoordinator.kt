@@ -42,6 +42,24 @@ object SyncCoordinator {
     private var lastSyncTimeMs: Long = 0
     private const val MIN_SYNC_INTERVAL_MS = 5000L // 5 seconds debounce
     
+    // Cache version for coordinated invalidation across components
+    @Volatile
+    var cacheVersion: Long = 0L
+        private set
+    
+    /**
+     * Increment cache version (call when caches are cleared).
+     */
+    fun incrementCacheVersion() {
+        cacheVersion++
+        Log.d(TAG, "Cache version incremented to $cacheVersion")
+    }
+    
+    /**
+     * Get last sync timestamp (for staleness checks).
+     */
+    fun getLastSyncTime(): Long = lastSyncTimeMs
+    
     /**
      * Execute a cache write operation with mutex protection.
      * Guarantees no concurrent writes to Room.

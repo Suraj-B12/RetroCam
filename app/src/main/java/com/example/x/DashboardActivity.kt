@@ -124,10 +124,10 @@ class DashboardActivity : AppCompatActivity() {
                 setToolbarTitle("Crop for Polaroid")
             }
             
-            // 3:4 aspect ratio matches polaroid image area
+            // 15:17 aspect ratio matches polaroid display (300x340dp)
             val cropIntent = com.yalantis.ucrop.UCrop.of(sourceUri, destinationUri)
-                .withAspectRatio(3f, 4f)
-                .withMaxResultSize(1200, 1600)
+                .withAspectRatio(15f, 17f)
+                .withMaxResultSize(1020, 1156)
                 .withOptions(options)
                 .getIntent(this)
             
@@ -258,13 +258,20 @@ class DashboardActivity : AppCompatActivity() {
 
         // 2. Schedule Background Daemons (Workers)
         // These run periodically even if app is closed
-        LikeCheckWorker.schedule(this)
-        NotificationWorker.schedule(this)
+        LikeCheckWorker.schedule(this)       // 30-minute like checks
+        CommentCheckWorker.schedule(this)    // 30-minute comment checks
+        NotificationWorker.schedule(this)    // 2-hour engagement reminders
 
         // 3. Request Notification Permission (Android 13+) handled by requestAllPermissions() below
         
         // Request all permissions at startup
         requestAllPermissions()
+        
+        // Initialize Cloudinary CDN service
+        CloudinaryService.initialize(this)
+        
+        // Clear stale profile picture cache on startup (ensures fresh data after reinstall)
+        SocialManager.clearCache()
         
         // Preload user's profile picture for social posts
         SocialManager.preloadCurrentUserProfilePicture()
@@ -275,9 +282,8 @@ class DashboardActivity : AppCompatActivity() {
         // Start listening for likes when app is open
         LikeNotificationManager.startListening(this)
         
-        // Schedule background workers for when app is closed
-        NotificationWorker.schedule(this)     // 4-hour engagement reminders
-        LikeCheckWorker.schedule(this)        // 30-minute like checks
+        // Start listening for new posts from other users
+        NewPostNotificationManager.startListening(this)
 
         val rootView = findViewById<RelativeLayout>(R.id.rootDashboard)
         rootView.alpha = 0f
@@ -482,10 +488,23 @@ class DashboardActivity : AppCompatActivity() {
             
             Toast.makeText(this, "Sending all test notifications in 5 seconds...", Toast.LENGTH_LONG).show()
             
+            // Fetch a random user's profile picture for test notification
+            val repository = PostRepository.getInstance(this)
+            
             // 5 second delay before sending all test notifications
             android.os.Handler(android.os.Looper.getMainLooper()).postDelayed({
-                NotificationHelper.showAllTestNotifications(this, username)
-                Toast.makeText(this, "All test notifications sent!", Toast.LENGTH_SHORT).show()
+                // Get random user pfp from cached posts
+                kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.Dispatchers.IO).launch {
+                    val posts = repository.getPostsSnapshot()
+                    val randomPost = posts.filter { it.profilePicture.startsWith("http") }.randomOrNull()
+                    val randomUsername = randomPost?.username ?: "TestUser"
+                    val randomPfp = randomPost?.profilePicture ?: ""
+                    
+                    kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Main) {
+                        NotificationHelper.showAllTestNotifications(this@DashboardActivity, username, randomUsername, randomPfp)
+                        Toast.makeText(this@DashboardActivity, "All test notifications sent!", Toast.LENGTH_SHORT).show()
+                    }
+                }
             }, 5000)
         }
 
@@ -528,9 +547,11 @@ class DashboardActivity : AppCompatActivity() {
                 // clear stored credentials + remember flag
                 CredentialsStore.getInstance(this).clearAll()
                 
-                // Cancel background like check worker on logout
+                // Cancel background workers on logout
                 LikeCheckWorker.cancel(this)
+                CommentCheckWorker.cancel(this)
                 NotificationWorker.cancel(this)
+                NotificationCoordinator.clear(this)
                 
                 // Clear caches safely using applicationContext
                 val appContext = applicationContext
@@ -572,58 +593,62 @@ class DashboardActivity : AppCompatActivity() {
                 return
             }
             
-            // Resize to 200x200 for profile picture
-            val size = 200
-            val scaledBitmap = Bitmap.createScaledBitmap(originalBitmap, size, size, true)
-            if (scaledBitmap != originalBitmap) {
-                originalBitmap.recycle()
-            }
-            
-            // Compress to JPEG
-            val outputStream = ByteArrayOutputStream()
-            scaledBitmap.compress(Bitmap.CompressFormat.JPEG, 80, outputStream)
-            scaledBitmap.recycle()
-            
-            val imageBytes = outputStream.toByteArray()
-            val base64Image = "data:image/jpeg;base64," + Base64.encodeToString(imageBytes, Base64.NO_WRAP)
-            
-            // Save to Firebase
-            // Save to Firebase using the CORRECT User ID (user_suraj)
-            // STRICT: Do NOT fallback to auth.uid, as that creates duplicate "zombie" accounts
+            // Get userId first - required for upload
             val prefs = getSharedPreferences("user_session", android.content.Context.MODE_PRIVATE)
             val userId = prefs.getString("user_id", null)
             
             if (userId == null) {
-                // Try to validate one last time if missing (edge case)
                 Toast.makeText(this, "Verifying identity... try again in a moment", Toast.LENGTH_SHORT).show()
                 validateAccountGuard()
+                originalBitmap.recycle()
                 return
             }
             
-            val database = FirebaseDatabase.getInstance()
-            val userRef = database.getReference("users").child(userId)
+            // Delete old profile picture from Cloudinary first (cleanup)
+            CloudinaryService.deleteOldProfilePicture(userId)
             
-            // Save profile picture
-            userRef.child("profilePicture").setValue(base64Image)
-            
-            // Increment profile picture change counter
-            userRef.child("profilePictureChanges").get().addOnSuccessListener { snapshot ->
-                val currentCount = snapshot.getValue(Int::class.java) ?: 0
-                userRef.child("profilePictureChanges").setValue(currentCount + 1)
+            // Upload to Cloudinary (profile pictures folder)
+            CloudinaryService.uploadProfilePicture(this, originalBitmap, userId) { result ->
+                originalBitmap.recycle()
+                
+                runOnUiThread {
+                    if (result.success) {
+                        val profilePicUrl = result.secureUrl
+                        
+                        // Save URL to Firebase
+                        val database = FirebaseDatabase.getInstance()
+                        val userRef = database.getReference("users").child(userId)
+                        
+                        // Save new URL field (primary)
+                        userRef.child("profilePictureUrl").setValue(profilePicUrl)
+                        
+                        // Keep legacy field updated for backward compatibility
+                        userRef.child("profilePicture").setValue(profilePicUrl)
+                        
+                        // Increment profile picture change counter
+                        userRef.child("profilePictureChanges").get().addOnSuccessListener { snapshot ->
+                            val currentCount = snapshot.getValue(Int::class.java) ?: 0
+                            userRef.child("profilePictureChanges").setValue(currentCount + 1)
+                        }
+                        
+                        // Also save locally
+                        CredentialsStore.getInstance(this).saveProfilePicture(profilePicUrl)
+                        
+                        // Preload in SocialManager cache for future uploads
+                        SocialManager.preloadCurrentUserProfilePicture()
+                        
+                        // Update all cached posts with new profile picture
+                        CoroutineScope(Dispatchers.IO).launch {
+                            PostRepository.getInstance(this@DashboardActivity)
+                                .updateUserProfilePicture(userId, profilePicUrl)
+                        }
+                        
+                        Toast.makeText(this, "Profile picture updated! ✨", Toast.LENGTH_SHORT).show()
+                    } else {
+                        Toast.makeText(this, "Upload failed: ${result.error}", Toast.LENGTH_SHORT).show()
+                    }
+                }
             }
-            
-            // Also save locally
-            CredentialsStore.getInstance(this).saveProfilePicture(base64Image)
-            // Preload in SocialManager cache for future uploads
-            SocialManager.preloadCurrentUserProfilePicture()
-            
-            // Update all cached posts with new profile picture
-            CoroutineScope(Dispatchers.IO).launch {
-                PostRepository.getInstance(this@DashboardActivity)
-                    .updateUserProfilePicture(userId, base64Image)
-            }
-            
-            Toast.makeText(this, "Profile picture updated!", Toast.LENGTH_SHORT).show()
                 
         } catch (e: Exception) {
             Toast.makeText(this, "Error: ${e.message}", Toast.LENGTH_SHORT).show()
@@ -633,7 +658,13 @@ class DashboardActivity : AppCompatActivity() {
     private fun refreshCache() {
         Toast.makeText(this, "Refreshing cache...", Toast.LENGTH_SHORT).show()
         
-        Thread {
+        // Clear all memory caches immediately
+        SocialManager.clearCache()
+        UserLookupService.clearCache()
+        com.bumptech.glide.Glide.get(this).clearMemory()
+        
+        // Background operations
+        CoroutineScope(Dispatchers.IO).launch {
             try {
                 // Clear app cache directory
                 cacheDir.listFiles()?.forEach { it.deleteRecursively() }
@@ -641,25 +672,35 @@ class DashboardActivity : AppCompatActivity() {
                 // Clear external cache
                 externalCacheDir?.listFiles()?.forEach { it.deleteRecursively() }
                 
-                // Clear SocialManager cache
-                SocialManager.clearCache()
+                // Clear Glide disk cache
+                com.bumptech.glide.Glide.get(this@DashboardActivity).clearDiskCache()
+                
+                // Clear Room user cache (stale profile pictures)
+                val repo = PostRepository.getInstance(this@DashboardActivity)
+                repo.clearUserCache()
                 
                 // Force Firebase to sync fresh data
-                FirebaseDatabase.getInstance().goOffline()
-                FirebaseDatabase.getInstance().goOnline()
+                kotlinx.coroutines.withContext(Dispatchers.Main) {
+                    FirebaseDatabase.getInstance().goOffline()
+                    FirebaseDatabase.getInstance().goOnline()
+                }
                 
-                runOnUiThread {
-                    Toast.makeText(this, "Cache cleared! Fresh data loading...", Toast.LENGTH_SHORT).show()
-                    
-                    // Preload current user's profile picture again
-                    SocialManager.preloadCurrentUserProfilePicture()
+                // Trigger fresh sync
+                repo.syncPosts(force = true) {
+                    kotlinx.coroutines.CoroutineScope(Dispatchers.Main).launch {
+                        Toast.makeText(this@DashboardActivity, "Cache cleared! Fresh data loaded ✨", Toast.LENGTH_SHORT).show()
+                        
+                        // Preload current user's profile picture again
+                        SocialManager.preloadCurrentUserProfilePicture()
+                    }
                 }
             } catch (e: Exception) {
-                runOnUiThread {
-                    Toast.makeText(this, "Cache cleared!", Toast.LENGTH_SHORT).show()
+                android.util.Log.e("Dashboard", "Cache refresh error: ${e.message}")
+                kotlinx.coroutines.withContext(Dispatchers.Main) {
+                    Toast.makeText(this@DashboardActivity, "Cache cleared!", Toast.LENGTH_SHORT).show()
                 }
             }
-    }.start()
+        }
     }
     
     /**

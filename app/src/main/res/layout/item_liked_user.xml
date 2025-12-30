@@ -5,38 +5,42 @@
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
     android:orientation="horizontal"
-    android:padding="12dp"
+    android:paddingHorizontal="16dp"
+    android:paddingVertical="10dp"
     android:gravity="center_vertical"
     android:background="?attr/selectableItemBackground">
 
-    <!-- Profile picture -->
+    <!-- Profile picture with glow effect -->
     <com.google.android.material.card.MaterialCardView
-        android:layout_width="48dp"
-        android:layout_height="48dp"
-        app:cardCornerRadius="24dp"
-        app:cardElevation="0dp"
-        app:strokeWidth="0dp">
+        android:layout_width="44dp"
+        android:layout_height="44dp"
+        app:cardCornerRadius="22dp"
+        app:cardElevation="4dp"
+        app:strokeWidth="2dp"
+        app:strokeColor="#2A2A2A">
 
         <ImageView
             android:id="@+id/userPfp"
             android:layout_width="match_parent"
             android:layout_height="match_parent"
-            android:scaleType="centerCrop"/>
+            android:scaleType="centerCrop"
+            android:background="#1A1A1A"/>
 
     </com.google.android.material.card.MaterialCardView>
 
-    <!-- Username -->
+    <!-- Username with subtle styling -->
     <TextView
         android:id="@+id/username"
         android:layout_width="0dp"
         android:layout_height="wrap_content"
         android:layout_weight="1"
-        android:layout_marginStart="12dp"
+        android:layout_marginStart="14dp"
         android:text="username"
         android:textColor="#FFFFFF"
         android:textSize="15sp"
         android:fontFamily="@font/urbanist_font"
         android:maxLines="1"
-        android:ellipsize="end"/>
+        android:ellipsize="end"
+        android:letterSpacing="0.01"/>
 
 </LinearLayout>

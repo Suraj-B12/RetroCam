@@ -93,10 +93,10 @@ class MessagesFragment : Fragment() {
                 setToolbarTitle("Crop for Polaroid")
             }
             
-            // 3:4 aspect ratio matches polaroid image area
+            // 15:17 aspect ratio matches polaroid display (300x340dp)
             val cropIntent = com.yalantis.ucrop.UCrop.of(sourceUri, destinationUri)
-                .withAspectRatio(3f, 4f)
-                .withMaxResultSize(1200, 1600)
+                .withAspectRatio(15f, 17f)
+                .withMaxResultSize(1020, 1156)
                 .withOptions(options)
                 .getIntent(requireContext())
             

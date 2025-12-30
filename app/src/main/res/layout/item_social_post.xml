@@ -86,34 +86,41 @@
 
         </LinearLayout>
 
-        <!-- Post image container with double-tap like animation overlay -->
-        <FrameLayout
+        <!-- Post image container with 15:17 polaroid aspect ratio and double-tap like animation -->
+        <androidx.constraintlayout.widget.ConstraintLayout
             android:id="@+id/postImageContainer"
             android:layout_width="match_parent"
-            android:layout_height="300dp"
+            android:layout_height="wrap_content"
             android:clickable="true"
             android:focusable="true">
             
             <ImageView
                 android:id="@+id/ivPostImage"
-                android:layout_width="match_parent"
-                android:layout_height="match_parent"
+                android:layout_width="0dp"
+                android:layout_height="0dp"
                 android:scaleType="centerCrop"
-                android:background="#1A1A1A" />
+                android:background="#1A1A1A"
+                app:layout_constraintTop_toTopOf="parent"
+                app:layout_constraintStart_toStartOf="parent"
+                app:layout_constraintEnd_toEndOf="parent"
+                app:layout_constraintDimensionRatio="17:15" />
             
             <!-- Star like animation (plays on double-tap) -->
             <com.airbnb.lottie.LottieAnimationView
                 android:id="@+id/doubleTapLikeAnimation"
                 android:layout_width="150dp"
                 android:layout_height="150dp"
-                android:layout_gravity="center"
                 android:visibility="gone"
+                app:layout_constraintTop_toTopOf="@id/ivPostImage"
+                app:layout_constraintBottom_toBottomOf="@id/ivPostImage"
+                app:layout_constraintStart_toStartOf="@id/ivPostImage"
+                app:layout_constraintEnd_toEndOf="@id/ivPostImage"
                 app:lottie_rawRes="@raw/star_at_like"
                 app:lottie_autoPlay="false"
                 app:lottie_loop="false" />
-        </FrameLayout>
+        </androidx.constraintlayout.widget.ConstraintLayout>
 
-        <!-- Actions row -->
+        <!-- Actions row - ALIGNED -->
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
@@ -133,8 +140,8 @@
                 
                 <ImageView
                     android:id="@+id/btnLike"
-                    android:layout_width="28dp"
-                    android:layout_height="28dp"
+                    android:layout_width="26dp"
+                    android:layout_height="26dp"
                     android:src="@android:drawable/btn_star_big_off"
                     android:tint="#FFFFFF"
                     android:background="?android:attr/selectableItemBackgroundBorderless" />
@@ -143,14 +150,43 @@
                     android:id="@+id/tvLikeCount"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:layout_marginStart="6dp"
+                    android:layout_marginStart="4dp"
+                    android:minWidth="20dp"
+                    android:text="0"
+                    android:textColor="#AAAAAA"
+                    android:textSize="14sp"
+                    android:fontFamily="@font/urbanist_font" />
+            </LinearLayout>
+            
+            <!-- Comment section -->
+            <LinearLayout
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:orientation="horizontal"
+                android:gravity="center_vertical"
+                android:layout_marginStart="16dp">
+                
+                <ImageView
+                    android:id="@+id/btnComment"
+                    android:layout_width="24dp"
+                    android:layout_height="24dp"
+                    android:src="@drawable/ic_comment"
+                    android:tint="#FFFFFF"
+                    android:background="?android:attr/selectableItemBackgroundBorderless" />
+
+                <TextView
+                    android:id="@+id/tvCommentCount"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="4dp"
+                    android:minWidth="20dp"
                     android:text="0"
                     android:textColor="#AAAAAA"
                     android:textSize="14sp"
                     android:fontFamily="@font/urbanist_font" />
             </LinearLayout>
 
-            <!-- Spacer 1 -->
+            <!-- Spacer -->
             <View
                 android:layout_width="0dp"
                 android:layout_height="1dp"
@@ -162,21 +198,21 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:gravity="center"
-                android:maxWidth="200dp"
+                android:maxWidth="140dp"
                 android:text=""
                 android:textColor="#FFFFFF"
-                android:textSize="14sp"
+                android:textSize="13sp"
                 android:textStyle="bold"
                 android:fontFamily="@font/urbanist_font"
                 android:shadowColor="#80FFFFFF"
                 android:shadowRadius="12"
                 android:shadowDx="0"
                 android:shadowDy="0"
-                android:maxLines="2"
+                android:maxLines="1"
                 android:ellipsize="end"
                 android:visibility="gone" />
 
-            <!-- Spacer 2 -->
+            <!-- Spacer -->
             <View
                 android:layout_width="0dp"
                 android:layout_height="1dp"

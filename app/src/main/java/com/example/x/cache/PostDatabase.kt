@@ -22,7 +22,7 @@ import androidx.sqlite.db.SupportSQLiteDatabase
  */
 @Database(
     entities = [PostEntity::class, UserEntity::class, DeviceEntity::class],
-    version = 6,
+    version = 9,
     exportSchema = true
 )
 abstract class PostDatabase : RoomDatabase() {
@@ -52,7 +52,8 @@ abstract class PostDatabase : RoomDatabase() {
                 PostDatabase::class.java,
                 DATABASE_NAME
             )
-                .addMigrations(MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6)
+                .addMigrations(MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7, MIGRATION_7_8, MIGRATION_8_9)
+                .fallbackToDestructiveMigration()  // Safe: this is just a cache
                 .build()
         }
         
@@ -186,6 +187,42 @@ abstract class PostDatabase : RoomDatabase() {
                 // Add pfpVersion and cachedPfpPath to users table
                 database.execSQL("ALTER TABLE users ADD COLUMN pfpVersion INTEGER NOT NULL DEFAULT 0")
                 database.execSQL("ALTER TABLE users ADD COLUMN cachedPfpPath TEXT NOT NULL DEFAULT ''")
+            }
+        }
+        
+        /**
+         * Migration 6 → 7: Add Cloudinary fields (imageUrl, imagePublicId) for CDN support
+         */
+        val MIGRATION_6_7 = object : Migration(6, 7) {
+            override fun migrate(database: SupportSQLiteDatabase) {
+                // Add Cloudinary URL fields to posts table (with try-catch for already exists)
+                try {
+                    database.execSQL("ALTER TABLE posts ADD COLUMN imageUrl TEXT NOT NULL DEFAULT ''")
+                } catch (e: Exception) { /* Column might already exist */ }
+                try {
+                    database.execSQL("ALTER TABLE posts ADD COLUMN imagePublicId TEXT NOT NULL DEFAULT ''")
+                } catch (e: Exception) { /* Column might already exist */ }
+            }
+        }
+        
+        /**
+         * Migration 7 → 8: Schema cleanup (handled by destructive fallback if needed)
+         */
+        val MIGRATION_7_8 = object : Migration(7, 8) {
+            override fun migrate(database: SupportSQLiteDatabase) {
+                // No-op: destructive fallback handles corrupt databases
+                // This ensures a clean migration path for users on version 7
+            }
+        }
+        
+        /**
+         * Migration 8 → 9: Add commentCount field to posts table
+         */
+        val MIGRATION_8_9 = object : Migration(8, 9) {
+            override fun migrate(database: SupportSQLiteDatabase) {
+                try {
+                    database.execSQL("ALTER TABLE posts ADD COLUMN commentCount INTEGER NOT NULL DEFAULT 0")
+                } catch (e: Exception) { /* Column might already exist */ }
             }
         }
     }

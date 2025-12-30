@@ -162,19 +162,23 @@
                     android:paddingBottom="50dp"
                     android:gravity="center">
 
-                    <FrameLayout
-                        android:layout_width="300dp"
-                        android:layout_height="340dp"
+                    <androidx.constraintlayout.widget.ConstraintLayout
+                        android:layout_width="340dp"
+                        android:layout_height="wrap_content"
                         android:clipToPadding="false"
                         android:background="#F8F8F8">
 
                         <ImageView
                             android:id="@+id/polaroidImage"
-                            android:layout_width="match_parent"
-                            android:layout_height="match_parent"
+                            android:layout_width="0dp"
+                            android:layout_height="0dp"
                             android:scaleType="centerCrop"
-                            android:contentDescription="Polaroid photo" />
-                    </FrameLayout>
+                            android:contentDescription="Polaroid photo"
+                            app:layout_constraintTop_toTopOf="parent"
+                            app:layout_constraintStart_toStartOf="parent"
+                            app:layout_constraintEnd_toEndOf="parent"
+                            app:layout_constraintDimensionRatio="17:15" />
+                    </androidx.constraintlayout.widget.ConstraintLayout>
 
                     <TextView
                         android:id="@+id/polaroidCaption"

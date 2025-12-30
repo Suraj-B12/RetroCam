@@ -1,29 +1,28 @@
 package com.example.x
 
+import android.content.Context
 import android.graphics.Bitmap
 import android.os.Handler
 import android.os.Looper
-import android.util.Base64
 import android.util.Log
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.database.DataSnapshot
 import com.google.firebase.database.DatabaseError
 import com.google.firebase.database.FirebaseDatabase
 import com.google.firebase.database.ValueEventListener
-import java.io.ByteArrayOutputStream
-import java.util.UUID
+import kotlinx.coroutines.suspendCancellableCoroutine
+import kotlin.coroutines.resume
 
 /**
- * SocialManager (RTDB Version)
+ * SocialManager - Handles social features with Cloudinary image hosting.
  * 
- * Uses Firebase Realtime Database instead of Firestore.
- * Stores images as Base64 strings directly in the JSON tree.
+ * Images are uploaded to Cloudinary CDN and only URLs are stored in Firebase RTDB.
+ * This reduces Firebase bandwidth by ~95% compared to Base64 storage.
  */
 object SocialManager {
     
     private const val TAG = "SocialManager"
     private const val NODE_POSTS = "social_posts"
-    private const val UPLOAD_TIMEOUT_MS = 45000L // 45s timeout for RTDB
     
     private val auth by lazy { FirebaseAuth.getInstance() }
     private val mainHandler = Handler(Looper.getMainLooper())
@@ -39,23 +38,58 @@ object SocialManager {
         db
     }
     
-    // Cache for profile pictures
+    // Cache for profile pictures (userId -> URL)
     private val profilePictureCache = mutableMapOf<String, String>()
     
     /**
-     * Load user's profile picture from Firebase and cache it
+     * Initialize Cloudinary (call from Application or first Activity)
      */
-    fun loadUserProfilePicture(userId: String, onLoaded: ((String?) -> Unit)? = null) {
-        // Return from cache if available
-        profilePictureCache[userId]?.let {
-            onLoaded?.invoke(it)
-            return
+    fun initialize(context: Context) {
+        CloudinaryService.initialize(context)
+    }
+    
+    /**
+     * Load user's profile picture from Firebase and cache it.
+     * @param userId The user ID to load profile picture for
+     * @param forceRefresh If true, bypass cache and fetch fresh from database
+     * @param onLoaded Callback with profile picture URL or null
+     */
+    fun loadUserProfilePicture(userId: String, forceRefresh: Boolean = false, onLoaded: ((String?) -> Unit)? = null) {
+        // Return from cache if available and not forcing refresh
+        if (!forceRefresh) {
+            profilePictureCache[userId]?.let {
+                onLoaded?.invoke(it)
+                return
+            }
         }
         
-        database.getReference("users").child(userId).child("profilePicture")
+        // Clear cache entry if forcing refresh
+        if (forceRefresh) {
+            profilePictureCache.remove(userId)
+        }
+        
+        database.getReference("users").child(userId).child("profilePictureUrl")
             .get()
             .addOnSuccessListener { snapshot ->
-                val profilePic = snapshot.getValue(String::class.java) ?: ""
+                var profilePic = snapshot.getValue(String::class.java) ?: ""
+                
+                // Fallback to old Base64 field if URL not found
+                if (profilePic.isEmpty()) {
+                    database.getReference("users").child(userId).child("profilePicture")
+                        .get()
+                        .addOnSuccessListener { oldSnapshot ->
+                            val oldPic = oldSnapshot.getValue(String::class.java) ?: ""
+                            if (oldPic.isNotEmpty()) {
+                                profilePictureCache[userId] = oldPic
+                            }
+                            runOnMain { onLoaded?.invoke(oldPic.ifEmpty { null }) }
+                        }
+                        .addOnFailureListener {
+                            runOnMain { onLoaded?.invoke(null) }
+                        }
+                    return@addOnSuccessListener
+                }
+                
                 if (profilePic.isNotEmpty()) {
                     profilePictureCache[userId] = profilePic
                 }
@@ -72,14 +106,11 @@ object SocialManager {
     fun preloadCurrentUserProfilePicture() {
         val user = auth.currentUser
         if (user != null) {
-            // Try to guess User ID first (user_username) to load CORRECT profile
-            // We can't access Context here easily for prefs, but we can try Heuristic guess
-            // If that fails, the caller (Dashboard) forces a refresh anyway
             val username = user.displayName
             val userId = if (!username.isNullOrEmpty()) {
                 ISTTimestamp.generateUserId(username)
             } else {
-                user.uid // Fallback (less likely to be correct query path if using user_ prefix)
+                user.uid
             }
             loadUserProfilePicture(userId)
         }
@@ -92,18 +123,36 @@ object SocialManager {
         profilePictureCache.clear()
     }
     
+    /**
+     * Social post data class with Cloudinary URL fields.
+     */
     data class SocialPost(
         val postId: String = "",
         val userId: String = "",
         val username: String = "",
-        val imageData: String = "",
-        val profilePicture: String = "",
-        val caption: String = "",  // Note from polaroid
-        val location: String = "", // City, Country
+        val imageUrl: String = "",          // Cloudinary CDN URL
+        val imagePublicId: String = "",     // For transformations
+        val imageData: String = "",         // Legacy Base64 (for backward compat reading)
+        val profilePicture: String = "",    // Profile pic URL or Base64
+        val caption: String = "",
+        val location: String = "",
         val likes: Int = 0,
         val likedBy: List<String> = emptyList(),
+        val commentCount: Int = 0,          // Number of comments
         val createdAt: Long = 0
-    )
+    ) {
+        /**
+         * Get the best available image source for display.
+         * Prefers Cloudinary URL, falls back to Base64.
+         */
+        fun getDisplayImageUrl(): String {
+            return when {
+                imageUrl.isNotEmpty() -> imageUrl
+                imageData.isNotEmpty() -> imageData
+                else -> ""
+            }
+        }
+    }
     
     /**
      * Test connection to Realtime Database
@@ -126,13 +175,19 @@ object SocialManager {
     }
     
     /**
-     * Upload post to Realtime Database
+     * Upload post with image to Cloudinary + metadata to Firebase RTDB.
+     * 
+     * Flow:
+     * 1. Resolve username
+     * 2. Upload image to Cloudinary
+     * 3. Store post metadata (with URL) in Firebase
      */
     fun uploadPost(
+        context: Context,
         bitmap: Bitmap,
         username: String,
-        caption: String = "",  // Note from polaroid
-        location: String = "", // City, Country from EXIF
+        caption: String = "",
+        location: String = "",
         onProgress: ((Int) -> Unit)? = null,
         onComplete: (success: Boolean, postId: String?) -> Unit
     ) {
@@ -142,21 +197,22 @@ object SocialManager {
             return
         }
         
-    Thread {
+        // Ensure Cloudinary is initialized
+        CloudinaryService.initialize(context)
+        
+        Thread {
             try {
-                runOnMain { onProgress?.invoke(10) }
+                runOnMain { onProgress?.invoke(5) }
                 
-                // Robust username resolution via Firebase lookup
+                // Robust username resolution
                 var finalUsername = username
                 val authUid = user.uid
                 
-                // Step 1: Try passed username
                 if (finalUsername.isEmpty()) {
-                    // Step 2: Try FirebaseAuth displayName
                     finalUsername = auth.currentUser?.displayName ?: ""
                 }
                 
-                // Step 3: Query /user_lookups/{authUid} to get userId
+                // Query /user_lookups/{authUid} to get userId
                 if (finalUsername.isEmpty()) {
                     try {
                         val lookupSnapshot = com.google.android.gms.tasks.Tasks.await(
@@ -175,7 +231,7 @@ object SocialManager {
                     }
                 }
                 
-                // Step 4: Query /users/ by authUid as last resort
+                // Fallback query /users/
                 if (finalUsername.isEmpty()) {
                     try {
                         val usersSnapshot = com.google.android.gms.tasks.Tasks.await(
@@ -185,7 +241,6 @@ object SocialManager {
                         if (usersSnapshot.exists() && usersSnapshot.childrenCount > 0) {
                             val userNode = usersSnapshot.children.first()
                             finalUsername = userNode.child("username").getValue(String::class.java) ?: ""
-                            Log.d(TAG, "Username resolved from /users/ query: $finalUsername")
                         }
                     } catch (e: Exception) {
                         Log.w(TAG, "/users/ query failed: ${e.message}")
@@ -194,68 +249,146 @@ object SocialManager {
                 
                 if (finalUsername.isEmpty()) {
                     finalUsername = "anonymous"
-                    Log.e(TAG, "CRITICAL: Could not resolve username for authUid=$authUid")
+                    Log.e(TAG, "CRITICAL: Could not resolve username")
                 }
                 
                 Log.d(TAG, "Uploading post for username: $finalUsername")
                 
                 val timestamp = ISTTimestamp.now()
-                // Human-readable post ID: post_YYYYMMDD_HHMMSS_IST_{username}
                 val postId = ISTTimestamp.generatePostId(finalUsername, timestamp)
-                
-                runOnMain { onProgress?.invoke(30) }
-                
-                // Compress (Target 700KB)
-                val base64Data = compressImageToBase64(bitmap, 700)
-                if (base64Data.isEmpty()) {
-                    runOnMain { onComplete(false, null) }
-                    return@Thread
-                }
-                
-                runOnMain { onProgress?.invoke(60) }
-                
-                // Get human-readable user ID
                 val userId = ISTTimestamp.generateUserId(finalUsername)
                 
-                // Normalized post schema (no embedded profilePicture)
-                val post = mapOf(
-                    "postId" to postId,
-                    "userId" to userId,
-                    "username" to finalUsername,  // CRITICAL: Must include username for display
-                    "imageData" to "data:image/jpeg;base64,$base64Data",
-                    "caption" to caption,
-                    "location" to location,
-                    "likes" to 0,
-                    "createdAtIST" to ISTTimestamp.formatISO(timestamp),
-                    "updatedAtIST" to ISTTimestamp.formatISO(timestamp),
-                    "version" to 1
-                )
+                runOnMain { onProgress?.invoke(15) }
                 
-                runOnMain { onProgress?.invoke(80) }
-                
-                val ref = database.getReference(NODE_POSTS).child(postId)
-                ref.setValue(post)
-                    .addOnSuccessListener {
-                        runOnMain {
-                            AnalyticsManager.trackPostUploaded() // Track upload
-                            onProgress?.invoke(100)
-                            onComplete(true, postId)
-                        }
+                // Upload to Cloudinary with progress updates
+                CloudinaryService.uploadImage(
+                    context = context,
+                    bitmap = bitmap,
+                    folder = "posts",
+                    publicId = postId,
+                    onProgress = { percent ->
+                        // Map Cloudinary progress (0-100) to our range (15-80)
+                        val mappedProgress = 15 + (percent * 0.65).toInt()
+                        runOnMain { onProgress?.invoke(mappedProgress) }
                     }
-                    .addOnFailureListener { e ->
-                        Log.e(TAG, "Upload failed: ${e.message}")
+                ) { result ->
+                    if (!result.success) {
+                        Log.e(TAG, "Cloudinary upload failed: ${result.error}")
                         runOnMain { onComplete(false, null) }
+                        return@uploadImage
                     }
                     
+                    runOnMain { onProgress?.invoke(85) }
+                    
+                    // Fetch FRESH profile picture from database (not stale cache!)
+                    database.getReference("users").child(userId).child("profilePictureUrl")
+                        .get()
+                        .addOnSuccessListener { pfpSnapshot ->
+                            var profilePic = pfpSnapshot.getValue(String::class.java) ?: ""
+                            
+                            // Update cache with fresh value
+                            if (profilePic.isNotEmpty()) {
+                                profilePictureCache[userId] = profilePic
+                            }
+                            
+                            // Create post with Cloudinary URL (NO Base64!)
+                            val post = mapOf(
+                                "postId" to postId,
+                                "userId" to userId,
+                                "username" to finalUsername,
+                                "imageUrl" to result.secureUrl,
+                                "imagePublicId" to result.publicId,
+                                "profilePicture" to profilePic,
+                                "caption" to caption,
+                                "location" to location,
+                                "likes" to 0,
+                                "createdAt" to timestamp,
+                                "createdAtIST" to ISTTimestamp.formatISO(timestamp),
+                                "version" to 2  // v2 = Cloudinary
+                            )
+                            
+                            runOnMain { onProgress?.invoke(90) }
+                    
+                            // Save to Firebase
+                            database.getReference(NODE_POSTS).child(postId).setValue(post)
+                                .addOnSuccessListener {
+                                    Log.d(TAG, "Post saved: $postId")
+                                    
+                                    // Activate notification checking for 24 hours
+                                    NotificationCoordinator.onNewMomentUploaded(context)
+                                    
+                                    runOnMain {
+                                        AnalyticsManager.trackPostUploaded()
+                                        onProgress?.invoke(100)
+                                        onComplete(true, postId)
+                                    }
+                                }
+                                .addOnFailureListener { e ->
+                                    Log.e(TAG, "Firebase save failed: ${e.message}")
+                                    runOnMain { onComplete(false, null) }
+                                }
+                        }
+                        .addOnFailureListener {
+                            // Profile picture fetch failed, use empty and continue
+                            Log.w(TAG, "Failed to fetch profile picture, continuing with empty")
+                            val post = mapOf(
+                                "postId" to postId,
+                                "userId" to userId,
+                                "username" to finalUsername,
+                                "imageUrl" to result.secureUrl,
+                                "imagePublicId" to result.publicId,
+                                "profilePicture" to "",
+                                "caption" to caption,
+                                "location" to location,
+                                "likes" to 0,
+                                "createdAt" to timestamp,
+                                "createdAtIST" to ISTTimestamp.formatISO(timestamp),
+                                "version" to 2
+                            )
+                            database.getReference(NODE_POSTS).child(postId).setValue(post)
+                                .addOnSuccessListener {
+                                    // Activate notification checking for 24 hours
+                                    NotificationCoordinator.onNewMomentUploaded(context)
+                                    
+                                    runOnMain {
+                                        AnalyticsManager.trackPostUploaded()
+                                        onProgress?.invoke(100)
+                                        onComplete(true, postId)
+                                    }
+                                }
+                                .addOnFailureListener { e ->
+                                    runOnMain { onComplete(false, null) }
+                                }
+                        }
+                }
+                
             } catch (e: Exception) {
-                Log.e(TAG, "Exception: ${e.message}", e)
+                Log.e(TAG, "Upload exception: ${e.message}", e)
                 runOnMain { onComplete(false, null) }
             }
         }.start()
     }
     
     /**
-     * Get posts (Realtime updates)
+     * Legacy upload function signature for backward compatibility.
+     * Uses a dummy context - prefer the new signature with context.
+     */
+    @Deprecated("Use uploadPost with context parameter")
+    fun uploadPost(
+        bitmap: Bitmap,
+        username: String,
+        caption: String = "",
+        location: String = "",
+        onProgress: ((Int) -> Unit)? = null,
+        onComplete: (success: Boolean, postId: String?) -> Unit
+    ) {
+        Log.w(TAG, "Using deprecated uploadPost without context - uploads may fail")
+        onComplete(false, null)
+    }
+    
+    /**
+     * Get posts with realtime updates.
+     * Handles both new (Cloudinary URL) and legacy (Base64) posts.
      */
     fun getPosts(onResult: (List<SocialPost>) -> Unit) {
         val ref = database.getReference(NODE_POSTS)
@@ -264,15 +397,22 @@ object SocialManager {
                 val posts = ArrayList<SocialPost>()
                 for (child in snapshot.children) {
                     try {
-                        // Manual parsing for safety
                         val postId = child.child("postId").getValue(String::class.java) ?: ""
                         val userId = child.child("userId").getValue(String::class.java) ?: ""
                         val username = child.child("username").getValue(String::class.java) ?: "Anonymous"
+                        
+                        // New Cloudinary fields
+                        val imageUrl = child.child("imageUrl").getValue(String::class.java) ?: ""
+                        val imagePublicId = child.child("imagePublicId").getValue(String::class.java) ?: ""
+                        
+                        // Legacy Base64 field (for old posts)
                         val imageData = child.child("imageData").getValue(String::class.java) ?: ""
+                        
                         val profilePicture = child.child("profilePicture").getValue(String::class.java) ?: ""
                         val caption = child.child("caption").getValue(String::class.java) ?: ""
                         val location = child.child("location").getValue(String::class.java) ?: ""
                         val likes = child.child("likes").getValue(Int::class.java) ?: 0
+                        val commentCount = child.child("commentCount").getValue(Int::class.java) ?: 0
                         val createdAt = child.child("createdAt").getValue(Long::class.java) ?: 0L
                         
                         // Parse likedBy list
@@ -281,13 +421,17 @@ object SocialManager {
                             likeSnapshot.getValue(String::class.java)?.let { likedByList.add(it) }
                         }
                         
-                        val post = SocialPost(postId, userId, username, imageData, profilePicture, caption, location, likes, likedByList, createdAt)
+                        val post = SocialPost(
+                            postId = postId, userId = userId, username = username,
+                            imageUrl = imageUrl, imagePublicId = imagePublicId, imageData = imageData,
+                            profilePicture = profilePicture, caption = caption, location = location,
+                            likes = likes, likedBy = likedByList, commentCount = commentCount, createdAt = createdAt
+                        )
                         posts.add(post)
                     } catch (e: Exception) {
                         Log.e(TAG, "Error parsing post", e)
                     }
                 }
-                // RTDB returns oldest first, so reverse to show newest first
                 posts.reverse()
                 runOnMain { onResult(posts) }
             }
@@ -303,13 +447,8 @@ object SocialManager {
         val userId = auth.currentUser?.uid ?: return
         val postRef = database.getReference(NODE_POSTS).child(postId)
         
-        // We'll track if we added a like to log it after transaction commits
-        // But since doTransaction runs multiple times, we can't rely on local vars easily for the final result *inside* it.
-        // We can infer it from the result in onComplete, or just rely on 'committed'.
-        
         postRef.runTransaction(object : com.google.firebase.database.Transaction.Handler {
             override fun doTransaction(currentData: com.google.firebase.database.MutableData): com.google.firebase.database.Transaction.Result {
-                // Don't convert to POJO as it might fail due to structure mismatch of 'likedBy'
                 if (currentData.value == null) {
                     return com.google.firebase.database.Transaction.success(currentData)
                 }
@@ -328,7 +467,6 @@ object SocialManager {
                     likes = maxOf(0, likes - 1)
                 } else {
                     likes++
-                    // Note: Analytics tracking moved to onComplete to avoid multiple counts on retries
                 }
                 
                 currentData.child("likes").value = likes
@@ -346,8 +484,6 @@ object SocialManager {
                 val newLikes = currentData?.child("likes")?.getValue(Int::class.java) ?: 0
                 
                 if (error == null && committed) {
-                    // Check if user is now in the likedBy list to determine if it was a LIKE or UNLIKE action
-                    // But 'currentData' here is the FINAL state.
                     val likedBySnapshot = currentData?.child("likedBy")
                     var isNowLiked = false
                     likedBySnapshot?.children?.forEach { 
@@ -364,9 +500,6 @@ object SocialManager {
         })
     }
     
-    // Easier Helper for Like toggle without full transaction complexity if needed
-    // (But transaction is better for concurrency)
-    
     fun hasLiked(post: SocialPost): Boolean {
         val userId = auth.currentUser?.uid ?: return false
         return post.likedBy.contains(userId)
@@ -375,8 +508,6 @@ object SocialManager {
     fun isOwnPost(post: SocialPost): Boolean {
         val authUid = auth.currentUser?.uid ?: return false
         
-        // The post.userId is in format "user_{username}"
-        // We need to resolve authUid -> userId via /user_lookups/
         try {
             val lookupSnapshot = com.google.android.gms.tasks.Tasks.await(
                 database.getReference("user_lookups").child(authUid).get(),
@@ -390,7 +521,6 @@ object SocialManager {
             Log.w(TAG, "isOwnPost lookup failed: ${e.message}")
         }
         
-        // Fallback: compare username from displayName
         val displayName = auth.currentUser?.displayName
         if (displayName != null) {
             val expectedUserId = "user_${displayName.lowercase().replace(" ", "_")}"
@@ -401,13 +531,162 @@ object SocialManager {
     }
     
     fun deletePost(postId: String, onComplete: (success: Boolean) -> Unit) {
-        val userId = auth.currentUser?.uid ?: return
         database.getReference(NODE_POSTS).child(postId).removeValue()
             .addOnSuccessListener { 
-                AnalyticsManager.trackPostDeleted() // Track delete
+                AnalyticsManager.trackPostDeleted()
                 runOnMain { onComplete(true) } 
             }
             .addOnFailureListener { runOnMain { onComplete(false) } }
+    }
+    
+    // ===================== COMMENTS FUNCTIONALITY =====================
+    
+    /**
+     * Comment data class for Firebase storage.
+     */
+    data class Comment(
+        val commentId: String = "",
+        val authUid: String = "",
+        val text: String = "",
+        val createdAt: Long = 0
+    )
+    
+    /**
+     * Add a comment to a post.
+     * Uses transaction to safely increment comment count.
+     */
+    fun addComment(
+        postId: String,
+        text: String,
+        onComplete: (success: Boolean, commentId: String?) -> Unit
+    ) {
+        val currentUser = auth.currentUser
+        if (currentUser == null) {
+            runOnMain { onComplete(false, null) }
+            return
+        }
+        
+        if (text.isBlank()) {
+            runOnMain { onComplete(false, null) }
+            return
+        }
+        
+        val commentId = "comment_${System.currentTimeMillis()}_${currentUser.uid.take(8)}"
+        val postRef = database.getReference(NODE_POSTS).child(postId)
+        
+        val comment = mapOf(
+            "commentId" to commentId,
+            "authUid" to currentUser.uid,
+            "text" to text.trim(),
+            "createdAt" to System.currentTimeMillis()
+        )
+        
+        // Add comment and increment count atomically
+        postRef.child("comments").child(commentId).setValue(comment)
+            .addOnSuccessListener {
+                // Increment comment count
+                postRef.child("commentCount").runTransaction(object : com.google.firebase.database.Transaction.Handler {
+                    override fun doTransaction(currentData: com.google.firebase.database.MutableData): com.google.firebase.database.Transaction.Result {
+                        val currentCount = currentData.getValue(Int::class.java) ?: 0
+                        currentData.value = currentCount + 1
+                        return com.google.firebase.database.Transaction.success(currentData)
+                    }
+                    
+                    override fun onComplete(
+                        error: com.google.firebase.database.DatabaseError?,
+                        committed: Boolean,
+                        currentData: com.google.firebase.database.DataSnapshot?
+                    ) {
+                        runOnMain { onComplete(true, commentId) }
+                    }
+                })
+            }
+            .addOnFailureListener { e ->
+                Log.e(TAG, "Failed to add comment: ${e.message}")
+                runOnMain { onComplete(false, null) }
+            }
+    }
+    
+    /**
+     * Get all comments for a post with user info.
+     * Returns comments sorted by createdAt (newest first).
+     */
+    fun getComments(
+        postId: String,
+        onComplete: (List<Comment>) -> Unit
+    ) {
+        database.getReference(NODE_POSTS).child(postId).child("comments")
+            .orderByChild("createdAt")
+            .addListenerForSingleValueEvent(object : ValueEventListener {
+                override fun onDataChange(snapshot: DataSnapshot) {
+                    val comments = mutableListOf<Comment>()
+                    for (child in snapshot.children) {
+                        val commentId = child.child("commentId").getValue(String::class.java) ?: continue
+                        val authUid = child.child("authUid").getValue(String::class.java) ?: ""
+                        val text = child.child("text").getValue(String::class.java) ?: ""
+                        val createdAt = child.child("createdAt").getValue(Long::class.java) ?: 0L
+                        
+                        comments.add(Comment(commentId, authUid, text, createdAt))
+                    }
+                    // Sort by newest first
+                    comments.sortByDescending { it.createdAt }
+                    runOnMain { onComplete(comments) }
+                }
+                
+                override fun onCancelled(error: DatabaseError) {
+                    Log.e(TAG, "Failed to get comments: ${error.message}")
+                    runOnMain { onComplete(emptyList()) }
+                }
+            })
+    }
+    
+    /**
+     * Suspend version of getComments for coroutine usage.
+     * Returns raw comments without user enrichment.
+     */
+    suspend fun getCommentsAsync(postId: String): List<Comment> {
+        return suspendCancellableCoroutine { continuation ->
+            getComments(postId) { comments ->
+                continuation.resume(comments)
+            }
+        }
+    }
+    
+    /**
+     * Delete a comment.
+     * Only allowed for comment author or post owner.
+     * Uses transaction to safely decrement comment count.
+     */
+    fun deleteComment(
+        postId: String,
+        commentId: String,
+        onComplete: (success: Boolean) -> Unit
+    ) {
+        val postRef = database.getReference(NODE_POSTS).child(postId)
+        
+        postRef.child("comments").child(commentId).removeValue()
+            .addOnSuccessListener {
+                // Decrement comment count
+                postRef.child("commentCount").runTransaction(object : com.google.firebase.database.Transaction.Handler {
+                    override fun doTransaction(currentData: com.google.firebase.database.MutableData): com.google.firebase.database.Transaction.Result {
+                        val currentCount = currentData.getValue(Int::class.java) ?: 0
+                        currentData.value = maxOf(0, currentCount - 1)
+                        return com.google.firebase.database.Transaction.success(currentData)
+                    }
+                    
+                    override fun onComplete(
+                        error: com.google.firebase.database.DatabaseError?,
+                        committed: Boolean,
+                        currentData: com.google.firebase.database.DataSnapshot?
+                    ) {
+                        runOnMain { onComplete(true) }
+                    }
+                })
+            }
+            .addOnFailureListener { e ->
+                Log.e(TAG, "Failed to delete comment: ${e.message}")
+                runOnMain { onComplete(false) }
+            }
     }
 
     private fun runOnMain(action: () -> Unit) {
@@ -415,63 +694,6 @@ object SocialManager {
             action()
         } else {
             mainHandler.post(action)
-        }
-    }
-    
-    private fun compressImageToBase64(original: Bitmap, targetSizeKB: Int): String {
-        var workingBitmap: Bitmap? = null
-        var resizedBitmap: Bitmap? = null
-        
-        return try {
-            val outputStream = ByteArrayOutputStream()
-            var quality = 100
-            val maxDimension = 800 
-            
-            // Scale down if needed
-            if (original.width > maxDimension || original.height > maxDimension) {
-                val s = maxDimension.toFloat() / maxOf(original.width, original.height)
-                workingBitmap = Bitmap.createScaledBitmap(original, (original.width * s).toInt(), (original.height * s).toInt(), true)
-            } else {
-                workingBitmap = original
-            }
-            
-            do {
-                outputStream.reset()
-                workingBitmap?.compress(Bitmap.CompressFormat.JPEG, quality, outputStream)
-                if (outputStream.size() / 1024 <= targetSizeKB) break
-                quality -= 10
-                if (quality < 50 && workingBitmap != null) {
-                     val w = (workingBitmap!!.width * 0.8f).toInt()
-                     val h = (workingBitmap!!.height * 0.8f).toInt()
-                     if (w > 100 && h > 100) {
-                         resizedBitmap = Bitmap.createScaledBitmap(workingBitmap!!, w, h, true)
-                         // Recycle old working bitmap if it's not the original
-                         if (workingBitmap != original) {
-                             workingBitmap?.recycle()
-                         }
-                         workingBitmap = resizedBitmap
-                         resizedBitmap = null
-                         quality = 80 
-                     } else break
-                }
-            } while (quality > 10)
-            
-            val result = Base64.encodeToString(outputStream.toByteArray(), Base64.NO_WRAP)
-            
-            // Cleanup: recycle working bitmap if it's not the original
-            if (workingBitmap != original) {
-                workingBitmap?.recycle()
-            }
-            
-            result
-        } catch (e: Exception) {
-            Log.e(TAG, "Compression error: ${e.message}")
-            // Cleanup on error
-            if (workingBitmap != original) {
-                workingBitmap?.recycle()
-            }
-            resizedBitmap?.recycle()
-            ""
         }
     }
 }

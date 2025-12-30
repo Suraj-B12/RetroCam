@@ -4,62 +4,119 @@
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
-    android:layout_margin="24dp"
-    app:cardCornerRadius="20dp"
-    app:cardElevation="12dp"
-    app:cardBackgroundColor="#1A1A1A">
+    android:layout_margin="20dp"
+    app:cardCornerRadius="24dp"
+    app:cardElevation="16dp"
+    app:cardBackgroundColor="#0D0D0D">
 
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:orientation="vertical"
-        android:padding="20dp">
+        android:orientation="vertical">
 
-        <!-- Header -->
-        <TextView
-            android:id="@+id/dialogTitle"
-            android:layout_width="wrap_content"
+        <!-- Header with gradient background -->
+        <LinearLayout
+            android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:text="Liked by"
-            android:textColor="#FFFFFF"
-            android:textSize="20sp"
-            android:textStyle="bold"
-            android:fontFamily="@font/urbanist_font"
-            android:layout_marginBottom="16dp"/>
+            android:orientation="horizontal"
+            android:gravity="center_vertical"
+            android:paddingHorizontal="20dp"
+            android:paddingTop="20dp"
+            android:paddingBottom="12dp">
+            
+            <!-- Star icon (brand consistency) -->
+            <ImageView
+                android:layout_width="24dp"
+                android:layout_height="24dp"
+                android:src="@drawable/ic_star_yellow"
+                android:layout_marginEnd="10dp"/>
+            
+            <TextView
+                android:id="@+id/dialogTitle"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:text="Liked by"
+                android:textColor="#FFFFFF"
+                android:textSize="20sp"
+                android:textStyle="bold"
+                android:fontFamily="@font/urbanist_font"/>
+            
+            <!-- Loading indicator -->
+            <ProgressBar
+                android:id="@+id/loadingProgress"
+                android:layout_width="20dp"
+                android:layout_height="20dp"
+                android:indeterminate="true"
+                android:indeterminateTint="#888888"
+                android:visibility="gone"/>
+        </LinearLayout>
+        
+        <!-- Divider -->
+        <View
+            android:layout_width="match_parent"
+            android:layout_height="1dp"
+            android:layout_marginHorizontal="16dp"
+            android:background="#1A1A1A"/>
 
-        <!-- Recycler for users -->
+        <!-- Recycler for users - fixed height for scrolling -->
         <androidx.recyclerview.widget.RecyclerView
             android:id="@+id/likedByRecycler"
             android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:maxHeight="400dp"
+            android:layout_height="300dp"
             android:scrollbars="vertical"
-            android:overScrollMode="never"/>
+            android:scrollbarThumbVertical="@drawable/scrollbar_thumb"
+            android:nestedScrollingEnabled="true"
+            android:overScrollMode="always"
+            android:clipToPadding="false"
+            android:paddingVertical="8dp"
+            android:fadeScrollbars="false"/>
 
-        <!-- Empty state -->
-        <TextView
-            android:id="@+id/emptyState"
+        <!-- Empty/Loading state -->
+        <LinearLayout
+            android:id="@+id/emptyStateContainer"
             android:layout_width="match_parent"
-            android:layout_height="100dp"
-            android:text="No likes yet"
-            android:textColor="#888888"
-            android:textSize="14sp"
-            android:fontFamily="@font/urbanist_font"
+            android:layout_height="120dp"
+            android:orientation="vertical"
             android:gravity="center"
-            android:visibility="gone"/>
+            android:visibility="gone">
+            
+            <ProgressBar
+                android:id="@+id/emptyProgress"
+                android:layout_width="32dp"
+                android:layout_height="32dp"
+                android:indeterminate="true"
+                android:indeterminateTint="#888888"
+                android:layout_marginBottom="12dp"/>
+            
+            <TextView
+                android:id="@+id/emptyState"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="Loading..."
+                android:textColor="#888888"
+                android:textSize="14sp"
+                android:fontFamily="@font/urbanist_font"
+                android:gravity="center"/>
+        </LinearLayout>
 
         <!-- Close button -->
         <com.google.android.material.button.MaterialButton
             android:id="@+id/btnClose"
             android:layout_width="match_parent"
-            android:layout_height="48dp"
-            android:text="Close"
+            android:layout_height="52dp"
+            android:layout_marginHorizontal="16dp"
+            android:layout_marginTop="8dp"
+            android:layout_marginBottom="16dp"
+            android:text="Done"
             android:textColor="#FFFFFF"
+            android:textSize="15sp"
             android:textAllCaps="false"
+            android:textStyle="bold"
             android:fontFamily="@font/urbanist_font"
-            android:backgroundTint="#2A2A2A"
-            app:cornerRadius="12dp"
-            android:layout_marginTop="12dp"/>
+            android:backgroundTint="#1A1A1A"
+            app:cornerRadius="14dp"
+            app:rippleColor="#33FFFFFF"/>
 
     </LinearLayout>
 

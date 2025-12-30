@@ -91,7 +91,7 @@ interface PostDao {
     /**
      * Comprehensive metadata for hash-based delta comparison.
      */
-    @Query("SELECT postId, likes, likedByHash, version, lastSyncedAt FROM posts")
+    @Query("SELECT postId, likes, likedByHash, commentCount, version, lastSyncedAt FROM posts")
     suspend fun getFullMetadata(): List<PostFullMetadata>
     
     // ========== WRITE OPERATIONS ==========
@@ -111,8 +111,15 @@ interface PostDao {
     /**
      * Update mutable stats.
      */
+    @Query("UPDATE posts SET likes = :likes, likedByJson = :likedByJson, likedByHash = :likedByHash, commentCount = :commentCount, version = :version, lastSyncedAt = :syncTime WHERE postId = :postId")
+    suspend fun updateStats(postId: String, likes: Int, likedByJson: String, likedByHash: String, commentCount: Int, version: Long, syncTime: Long = System.currentTimeMillis())
+    
+    /**
+     * Update only like-related stats (preserves commentCount).
+     * Use this for like toggle operations to avoid overwriting fresh comment count with stale cache.
+     */
     @Query("UPDATE posts SET likes = :likes, likedByJson = :likedByJson, likedByHash = :likedByHash, version = :version, lastSyncedAt = :syncTime WHERE postId = :postId")
-    suspend fun updateStats(postId: String, likes: Int, likedByJson: String, likedByHash: String, version: Long, syncTime: Long = System.currentTimeMillis())
+    suspend fun updateLikeStats(postId: String, likes: Int, likedByJson: String, likedByHash: String, version: Long, syncTime: Long = System.currentTimeMillis())
     
     /**
      * Update cached image path.
@@ -155,7 +162,7 @@ interface PostDao {
             insertPosts(toInsert)
         }
         for (update in toUpdate) {
-            updateStats(update.postId, update.likes, update.likedByJson, update.likedByHash, update.version)
+            updateStats(update.postId, update.likes, update.likedByJson, update.likedByHash, update.commentCount, update.version)
         }
         if (toDelete.isNotEmpty()) {
             deleteByIds(toDelete)
@@ -197,6 +204,7 @@ data class PostFullMetadata(
     val postId: String,
     val likes: Int,
     val likedByHash: String,
+    val commentCount: Int,
     val version: Long,
     val lastSyncedAt: Long
 )
@@ -209,5 +217,6 @@ data class PostStatsUpdate(
     val likes: Int,
     val likedByJson: String,
     val likedByHash: String,
+    val commentCount: Int,
     val version: Long
 )

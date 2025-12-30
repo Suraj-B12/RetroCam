@@ -33,7 +33,7 @@ class LikeCheckWorker(
     companion object {
         private const val TAG = "LikeCheckWorker"
         private const val WORK_NAME = "retrocam_like_checker"
-        private const val INTERVAL_MINUTES = 30L
+        private const val INTERVAL_MINUTES = 60L  // 1-hour checks
         
         private const val PREFS_NAME = "like_check_prefs"
         private const val KEY_LIKE_COUNTS = "last_like_counts"
@@ -74,6 +74,12 @@ class LikeCheckWorker(
             val accountState = AccountGuard.validate(applicationContext)
             if (accountState !is AccountGuard.AccountState.Valid) {
                 Log.d(TAG, "Account not valid (${accountState::class.simpleName}), skipping like check")
+                return Result.success()
+            }
+            
+            // Check if we should run (12-hour inactivity pause)
+            if (!NotificationCoordinator.shouldRunCheck(applicationContext)) {
+                Log.d(TAG, "Coordinator says skip - inactive too long")
                 return Result.success()
             }
             
@@ -143,6 +149,9 @@ class LikeCheckWorker(
             
             // Send notification only if likes increased
             if (totalNewLikes > 0) {
+                // Record activity to reset inactivity timer
+                NotificationCoordinator.recordActivity(applicationContext)
+                
                 val username = CredentialsStore.getInstance(applicationContext).getUsername()
                     ?: FirebaseAuth.getInstance().currentUser?.displayName
                     ?: ""

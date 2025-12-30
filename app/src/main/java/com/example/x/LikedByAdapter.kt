@@ -39,29 +39,19 @@ class LikedByAdapter(
         // Set username
         holder.username.text = user.username
         
-        // Load profile picture with proper fallback
-        if (user.profilePicture.isNotEmpty()) {
+        // Load profile picture WITH CACHING for speed (pull-to-refresh clears cache when needed)
+        val pfpUrl = user.profilePicture
+        
+        if (pfpUrl.isNotEmpty() && (pfpUrl.startsWith("http") || pfpUrl.startsWith("data:image"))) {
             Glide.with(holder.userPfp.context)
-                .load(user.profilePicture)
-                .diskCacheStrategy(DiskCacheStrategy.ALL)
-                .placeholder(createWhiteCircle())
-                .error(createWhiteCircle())
+                .load(pfpUrl)
+                .diskCacheStrategy(DiskCacheStrategy.ALL)  // Cache for speed
+                .placeholder(R.drawable.ic_default_avatar)
+                .error(R.drawable.ic_default_avatar)
                 .circleCrop()
                 .into(holder.userPfp)
         } else {
-            // Show white circle for users without PFP
-            holder.userPfp.setImageDrawable(createWhiteCircle())
-        }
-    }
-    
-    /**
-     * Create a white circle drawable for default profile picture.
-     */
-    private fun createWhiteCircle(): android.graphics.drawable.GradientDrawable {
-        return android.graphics.drawable.GradientDrawable().apply {
-            shape = android.graphics.drawable.GradientDrawable.OVAL
-            setColor(android.graphics.Color.WHITE)
-            setSize(48, 48)
+            holder.userPfp.setImageResource(R.drawable.ic_default_avatar)
         }
     }
 

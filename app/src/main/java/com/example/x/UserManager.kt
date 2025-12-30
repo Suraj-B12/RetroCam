@@ -142,7 +142,8 @@ object UserManager {
             val usernameLower = snapshot.child("usernameLower").getValue(String::class.java) ?: username.lowercase()
             val email = snapshot.child("email").getValue(String::class.java) ?: ""
             val authMethod = snapshot.child("authMethod").getValue(String::class.java) ?: ""
-            val profilePicture = snapshot.child("profilePicture").getValue(String::class.java) ?: ""
+            val profilePicture = snapshot.child("profilePictureUrl").getValue(String::class.java)?.takeIf { it.isNotEmpty() }
+                ?: snapshot.child("profilePicture").getValue(String::class.java) ?: ""
             val createdAtIST = snapshot.child("createdAtIST").getValue(String::class.java) ?: ""
             val lastSeenIST = snapshot.child("lastSeenIST").getValue(String::class.java) ?: ""
             val version = snapshot.child("version").getValue(Long::class.java) ?: 1L

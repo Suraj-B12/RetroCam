@@ -59,7 +59,8 @@ class ProfileFragment : Fragment() {
     data class PhotoItem(
         val filePath: String,
         val timestamp: Long,
-        val note: String?
+        val note: String?,
+        val location: String? = null
     )
 
     override fun onCreateView(
@@ -111,7 +112,7 @@ class ProfileFragment : Fragment() {
             }
 
             val saved = try {
-                savePolaroidToDownloads(file, item.note)
+                savePolaroidToDownloads(file, item.note, item.location)
             } catch (e: Exception) {
                 e.printStackTrace()
                 false
@@ -181,12 +182,19 @@ class ProfileFragment : Fragment() {
                     val note = if (noteFile.exists()) {
                         noteFile.readText().trim().ifEmpty { null }
                     } else null
+                    
+                    // Load location from _location.txt file
+                    val locationFile = File(photosDir, "${baseName}_location.txt")
+                    val location = if (locationFile.exists()) {
+                        locationFile.readText().trim().ifEmpty { null }
+                    } else null
 
                     photosList.add(
                         PhotoItem(
                             filePath = file.absolutePath,
                             timestamp = file.lastModified(),
-                            note = note
+                            note = note,
+                            location = location
                         )
                     )
                 }
@@ -418,6 +426,7 @@ class ProfileFragment : Fragment() {
         overlayBtnUpload.text = "Uploading..."
         
         SocialManager.uploadPost(
+            context = requireContext(),
             bitmap = bitmap,
             username = username,
             caption = caption,
@@ -452,23 +461,25 @@ class ProfileFragment : Fragment() {
     // ---- Download (Polaroid) helpers ----
 
     // Save the complete polaroid card to Downloads - exactly as shown in preview
-    private fun savePolaroidToDownloads(srcFile: File, note: String?): Boolean {
+    private fun savePolaroidToDownloads(srcFile: File, note: String?, location: String? = null): Boolean {
         val photo = BitmapFactory.decodeFile(srcFile.absolutePath) ?: return false
         val caption = note ?: "retro cam"
-        val polaroidBitmap = createPolaroidBitmap(photo, caption)
+        val polaroidBitmap = createPolaroidBitmap(photo, caption, location)
         return saveBitmapToDownloads(polaroidBitmap, srcFile)
     }
 
-    private fun createPolaroidBitmap(photo: Bitmap, caption: String): Bitmap {
+    private fun createPolaroidBitmap(photo: Bitmap, caption: String, location: String? = null): Bitmap {
         // Match the preview layout proportions exactly:
         // Image area: 300x340dp (ratio ~0.88)
         // Padding: 16dp on sides/top
-        // Bottom area: 50dp for caption
+        // Bottom area: 50dp for caption + 30dp for location if present
         
         val imageWidth = 900  // 300dp * 3 for high quality
         val imageHeight = 1020  // 340dp * 3
         val padding = 48  // 16dp * 3
-        val bottomArea = 150  // 50dp * 3
+        val captionArea = 120  // Reduced from 150 to make room for location
+        val locationArea = if (!location.isNullOrEmpty()) 60 else 0  // Extra space for location
+        val bottomArea = captionArea + locationArea
         
         val cardWidth = imageWidth + (padding * 2)
         val cardHeight = padding + imageHeight + bottomArea
@@ -504,18 +515,31 @@ class ProfileFragment : Fragment() {
         
         canvas.drawBitmap(photo, srcRect, destRect, null)
         
-        // Caption text - centered in bottom area
+        // Caption text - centered in upper portion of bottom area
         paint.color = Color.parseColor("#555555")
         paint.textSize = 75f  // ~25sp * 3
         paint.typeface = Typeface.create(Typeface.SANS_SERIF, Typeface.NORMAL)
         paint.isAntiAlias = true
         paint.letterSpacing = 0.03f
         
-        val textWidth = paint.measureText(caption)
-        val textX = (cardWidth - textWidth) / 2f
-        val textY = imageBottom + (bottomArea * 0.6f)  // Centered vertically in bottom area
+        val captionWidth = paint.measureText(caption)
+        val captionX = (cardWidth - captionWidth) / 2f
+        val captionY = imageBottom + (captionArea * 0.65f)
         
-        canvas.drawText(caption, textX, textY, paint)
+        canvas.drawText(caption, captionX, captionY, paint)
+        
+        // Location text - smaller and lighter, centered below caption
+        if (!location.isNullOrEmpty()) {
+            paint.color = Color.parseColor("#888888")  // Lighter gray
+            paint.textSize = 45f  // ~15sp * 3 - smaller than caption
+            paint.letterSpacing = 0.02f
+            
+            val locationWidth = paint.measureText(location)
+            val locationX = (cardWidth - locationWidth) / 2f
+            val locationY = imageBottom + captionArea + (locationArea * 0.5f)
+            
+            canvas.drawText(location, locationX, locationY, paint)
+        }
         
         return out
     }

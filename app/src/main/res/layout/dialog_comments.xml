@@ -1,0 +1,193 @@
+<?xml version="1.0" encoding="utf-8"?>
+<com.google.android.material.card.MaterialCardView 
+    xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:layout_margin="20dp"
+    app:cardCornerRadius="24dp"
+    app:cardElevation="16dp"
+    app:cardBackgroundColor="#0D0D0D">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical">
+
+        <!-- Header with star icon -->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="horizontal"
+            android:gravity="center_vertical"
+            android:paddingHorizontal="20dp"
+            android:paddingTop="20dp"
+            android:paddingBottom="12dp">
+            
+            <!-- Star icon (brand consistency) -->
+            <ImageView
+                android:layout_width="24dp"
+                android:layout_height="24dp"
+                android:src="@drawable/ic_star_yellow"
+                android:layout_marginEnd="10dp"/>
+            
+            <TextView
+                android:id="@+id/dialogTitle"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:text="Comments"
+                android:textColor="#FFFFFF"
+                android:textSize="20sp"
+                android:textStyle="bold"
+                android:fontFamily="@font/urbanist_font"/>
+            
+            <!-- Loading indicator -->
+            <ProgressBar
+                android:id="@+id/loadingProgress"
+                android:layout_width="20dp"
+                android:layout_height="20dp"
+                android:indeterminate="true"
+                android:indeterminateTint="#888888"
+                android:visibility="gone"/>
+        </LinearLayout>
+        
+        <!-- Divider -->
+        <View
+            android:layout_width="match_parent"
+            android:layout_height="1dp"
+            android:layout_marginHorizontal="16dp"
+            android:background="#1A1A1A"/>
+
+        <!-- Comments RecyclerView -->
+        <androidx.recyclerview.widget.RecyclerView
+            android:id="@+id/commentsRecycler"
+            android:layout_width="match_parent"
+            android:layout_height="280dp"
+            android:scrollbars="vertical"
+            android:scrollbarThumbVertical="@drawable/scrollbar_thumb"
+            android:nestedScrollingEnabled="true"
+            android:overScrollMode="always"
+            android:clipToPadding="false"
+            android:paddingVertical="8dp"
+            android:fadeScrollbars="false"/>
+
+        <!-- Empty/Loading state -->
+        <LinearLayout
+            android:id="@+id/emptyStateContainer"
+            android:layout_width="match_parent"
+            android:layout_height="100dp"
+            android:orientation="vertical"
+            android:gravity="center"
+            android:visibility="gone">
+            
+            <ProgressBar
+                android:id="@+id/emptyProgress"
+                android:layout_width="28dp"
+                android:layout_height="28dp"
+                android:indeterminate="true"
+                android:indeterminateTint="#888888"
+                android:layout_marginBottom="10dp"/>
+            
+            <TextView
+                android:id="@+id/emptyState"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="Loading..."
+                android:textColor="#888888"
+                android:textSize="14sp"
+                android:fontFamily="@font/urbanist_font"
+                android:gravity="center"/>
+        </LinearLayout>
+        
+        <!-- Divider before input -->
+        <View
+            android:layout_width="match_parent"
+            android:layout_height="1dp"
+            android:layout_marginTop="8dp"
+            android:background="#1A1A1A"/>
+
+        <!-- Comment input section -->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="horizontal"
+            android:gravity="center_vertical"
+            android:paddingHorizontal="16dp"
+            android:paddingVertical="12dp">
+            
+            <com.google.android.material.textfield.TextInputLayout
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:hint="Add a comment..."
+                app:hintTextColor="#666666"
+                app:boxBackgroundColor="#1A1A1A"
+                app:boxCornerRadiusTopStart="12dp"
+                app:boxCornerRadiusTopEnd="12dp"
+                app:boxCornerRadiusBottomStart="12dp"
+                app:boxCornerRadiusBottomEnd="12dp"
+                app:boxStrokeWidth="0dp"
+                app:boxStrokeWidthFocused="1dp"
+                app:boxStrokeColor="#FFD700"
+                style="@style/Widget.MaterialComponents.TextInputLayout.FilledBox.Dense">
+                
+                <com.google.android.material.textfield.TextInputEditText
+                    android:id="@+id/commentInput"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:textColor="#FFFFFF"
+                    android:textSize="14sp"
+                    android:fontFamily="@font/urbanist_font"
+                    android:inputType="textMultiLine"
+                    android:maxLines="3"
+                    android:maxLength="100"
+                    android:imeOptions="actionSend"/>
+            </com.google.android.material.textfield.TextInputLayout>
+            
+            <!-- Send button -->
+            <ImageView
+                android:id="@+id/btnSend"
+                android:layout_width="44dp"
+                android:layout_height="44dp"
+                android:layout_marginStart="10dp"
+                android:padding="10dp"
+                android:src="@drawable/ic_upload"
+                android:tint="#FFD700"
+                android:background="@drawable/bg_card_dark"
+                android:contentDescription="Send"/>
+        </LinearLayout>
+        
+        <!-- Comment character counter -->
+        <TextView
+            android:id="@+id/commentCharCounter"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="0/100"
+            android:textColor="#666666"
+            android:textSize="11sp"
+            android:fontFamily="@font/urbanist_font"
+            android:gravity="end"
+            android:paddingEnd="16dp"
+            android:paddingBottom="4dp"/>
+
+        <!-- Close button -->
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btnClose"
+            android:layout_width="match_parent"
+            android:layout_height="48dp"
+            android:layout_marginHorizontal="16dp"
+            android:layout_marginBottom="16dp"
+            android:text="Done"
+            android:textColor="#FFFFFF"
+            android:textSize="15sp"
+            android:textAllCaps="false"
+            android:textStyle="bold"
+            android:fontFamily="@font/urbanist_font"
+            android:backgroundTint="#1A1A1A"
+            app:cornerRadius="14dp"
+            app:rippleColor="#33FFFFFF"/>
+
+    </LinearLayout>
+
+</com.google.android.material.card.MaterialCardView>

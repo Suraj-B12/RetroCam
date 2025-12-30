@@ -53,6 +53,7 @@ class PolaroidActivity : BaseActivity() {
     private lateinit var btnPost: MaterialButton
 
     private lateinit var polaroidCaption: TextView
+    private lateinit var captionCharCounter: TextView
 
     private lateinit var locationInputRow: LinearLayout
     private lateinit var locationEditText: TextInputEditText
@@ -143,10 +144,30 @@ class PolaroidActivity : BaseActivity() {
         resultText.alpha = 0f
         resultText.visibility = View.INVISIBLE
 
-        noteEditText.maxLines = 5
+        noteEditText.maxLines = 1
         noteEditText.setHorizontallyScrolling(false)
         noteEditText.isVerticalScrollBarEnabled = false
-        noteEditText.filters = arrayOf(android.text.InputFilter.LengthFilter(50))
+        noteEditText.filters = arrayOf(android.text.InputFilter.LengthFilter(20))
+        
+        // Live character counter for caption
+        captionCharCounter = findViewById(R.id.captionCharCounter)
+        noteEditText.addTextChangedListener(object : android.text.TextWatcher {
+            override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) {}
+            override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {}
+            override fun afterTextChanged(s: android.text.Editable?) {
+                val len = s?.length ?: 0
+                captionCharCounter.text = "$len/20"
+                // Change color based on limit proximity
+                captionCharCounter.setTextColor(
+                    if (len >= 20) android.graphics.Color.parseColor("#FF6B6B")
+                    else if (len >= 15) android.graphics.Color.parseColor("#FFB347")
+                    else android.graphics.Color.parseColor("#888888")
+                )
+            }
+        })
+        
+        // Location field: 30 char hard limit (no visual counter)
+        locationEditText.filters = arrayOf(android.text.InputFilter.LengthFilter(30))
 
         val uriString = intent.getStringExtra("capturedImageUri")
         if (uriString.isNullOrEmpty()) {
@@ -178,9 +199,11 @@ class PolaroidActivity : BaseActivity() {
 
         uiScope.launch {
             try {
-                val density = resources.displayMetrics.density
-                val targetW = (300 * density).toInt()
-                val targetH = (340 * density).toInt()
+                // Fixed output resolution for consistent cropping across ALL devices
+                // Using fixed 900×1020 (aspect ratio 15:17) instead of density-dependent values
+                // This prevents cropping differences between Samsung, Nothing Phone, etc.
+                val targetW = 900  // 300 * 3 (high quality fixed width)
+                val targetH = 1020 // 340 * 3 (maintains exact 15:17 polaroid ratio)
 
                 val bitmap = withContext(Dispatchers.IO) {
                     loadBitmapFromUri(imageUri, targetW, targetH)
@@ -224,6 +247,16 @@ class PolaroidActivity : BaseActivity() {
                         .setDuration(350)
                         .setInterpolator(AccelerateDecelerateInterpolator())
                         .start()
+                    
+                    // Show character counter with note input
+                    captionCharCounter.alpha = 0f
+                    captionCharCounter.visibility = View.VISIBLE
+                    captionCharCounter.text = "${noteEditText.text?.length ?: 0}/20"
+                    captionCharCounter.animate()
+                        .alpha(1f)
+                        .setDuration(350)
+                        .setInterpolator(AccelerateDecelerateInterpolator())
+                        .start()
 
                     btnProceed.alpha = 0f
                     btnProceed.translationY = 0f
@@ -259,6 +292,15 @@ class PolaroidActivity : BaseActivity() {
                 .setDuration(250)
                 .setInterpolator(AccelerateDecelerateInterpolator())
                 .start()
+            
+            // Hide character counter
+            captionCharCounter.animate()
+                .alpha(0f)
+                .setDuration(250)
+                .setInterpolator(AccelerateDecelerateInterpolator())
+                .withEndAction {
+                    captionCharCounter.visibility = View.GONE
+                }.start()
 
             btnProceed.animate()
                 .alpha(0f)

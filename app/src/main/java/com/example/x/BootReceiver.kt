@@ -25,6 +25,7 @@ class BootReceiver : BroadcastReceiver() {
             // Only schedule workers if user is logged in
             if (FirebaseAuth.getInstance().currentUser != null) {
                 LikeCheckWorker.schedule(context)
+                CommentCheckWorker.schedule(context)
                 NotificationWorker.schedule(context)
                 Log.d(TAG, "Workers rescheduled after boot")
             }

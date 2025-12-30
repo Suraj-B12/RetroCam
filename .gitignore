@@ -14,6 +14,9 @@ build/
 local.properties
 *.iml
 .idea/
+.gemini/
+.cursor/
+.copilot/
 .DS_Store
 
 # Signing
@@ -42,3 +45,10 @@ firebase.json
 *.env
 .env.*
 secrets/
+secrets.properties
+
+# Database exports (contain sensitive user data!)
+*-export.json
+*-rtdb-export.json
+*.db.json
+database-backup*.json

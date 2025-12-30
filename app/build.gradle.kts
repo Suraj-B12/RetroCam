@@ -1,8 +1,17 @@
+import java.util.Properties
+
 plugins {
     id("com.android.application")
     id("org.jetbrains.kotlin.android")
     id("kotlin-kapt")
     alias(libs.plugins.google.gms.google.services)
+}
+
+// Load secrets from secrets.properties (gitignored)
+val secretsFile = rootProject.file("secrets.properties")
+val secrets = Properties()
+if (secretsFile.exists()) {
+    secrets.load(secretsFile.inputStream())
 }
 
 android {
@@ -17,6 +26,12 @@ android {
         versionName = "3.14"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+        
+        // Cloudinary configuration (loaded from secrets.properties)
+        buildConfigField("String", "CLOUDINARY_CLOUD_NAME", "\"${secrets.getProperty("CLOUDINARY_CLOUD_NAME", "")}\"")
+        buildConfigField("String", "CLOUDINARY_API_KEY", "\"${secrets.getProperty("CLOUDINARY_API_KEY", "")}\"")
+        buildConfigField("String", "CLOUDINARY_API_SECRET", "\"${secrets.getProperty("CLOUDINARY_API_SECRET", "")}\"")
+        buildConfigField("String", "CLOUDINARY_UPLOAD_PRESET", "\"${secrets.getProperty("CLOUDINARY_UPLOAD_PRESET", "retrocam_unsigned")}\"")
     }
 
     buildTypes {
@@ -37,9 +52,10 @@ android {
         jvmTarget = "17"
     }
 
-    // Optional: enable viewBinding if you prefer it later
+    // Enable viewBinding and buildConfig
     buildFeatures {
         viewBinding = true
+        buildConfig = true
     }
 
     packaging {
@@ -119,4 +135,7 @@ dependencies {
     implementation("androidx.room:room-runtime:2.6.1")
     implementation("androidx.room:room-ktx:2.6.1")
     kapt("androidx.room:room-compiler:2.6.1")
+    
+    // Cloudinary for image hosting (replaces Firebase Storage Base64)
+    implementation("com.cloudinary:cloudinary-android:2.5.0")
 }

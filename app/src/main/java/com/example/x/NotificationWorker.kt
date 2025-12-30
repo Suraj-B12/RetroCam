@@ -10,7 +10,7 @@ import androidx.work.WorkerParameters
 import java.util.concurrent.TimeUnit
 
 /**
- * NotificationWorker - Scheduled worker for 5-hour reminder notifications
+ * NotificationWorker - Scheduled worker for 2-hour reminder notifications
  * 
  * Uses WorkManager for reliable, battery-efficient scheduling.
  * Works even when app is closed.
@@ -23,7 +23,7 @@ class NotificationWorker(
     companion object {
         private const val TAG = "NotificationWorker"
         private const val WORK_NAME = "retrocam_reminder_notification"
-        private const val INTERVAL_HOURS = 2L  // Changed from 4L per user request
+        private const val INTERVAL_HOURS = 2L  // 2-hour engagement reminders
         
         /**
          * Schedule the periodic notification worker.
@@ -36,12 +36,12 @@ class NotificationWorker(
             val workRequest = PeriodicWorkRequestBuilder<NotificationWorker>(
                 INTERVAL_HOURS, TimeUnit.HOURS
             )
-                .setInitialDelay(30, TimeUnit.SECONDS)  // Quick first notification for testing
+                .setInitialDelay(INTERVAL_HOURS, TimeUnit.HOURS)  // First notification after interval
                 .build()
             
             WorkManager.getInstance(context).enqueueUniquePeriodicWork(
                 WORK_NAME,
-                ExistingPeriodicWorkPolicy.REPLACE,  // Replace to pick up new settings
+                ExistingPeriodicWorkPolicy.KEEP,  // Keep existing - don't restart on every schedule call
                 workRequest
             )
             

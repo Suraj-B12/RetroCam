@@ -26,10 +26,13 @@ data class PostEntity(
     val userId: String,          // FK reference to users table
     val username: String,        // Cached for display (denormalized for performance)
     val cachedImagePath: String = "",  // Local disk path to cached image
-    val imageData: String,
+    val imageData: String = "", // Legacy Base64 data
+    val imageUrl: String = "",  // Cloudinary CDN URL (v2)
+    val imagePublicId: String = "",  // Cloudinary public ID for transforms
     val caption: String,
     val location: String,
     val likes: Int,
+    val commentCount: Int = 0,   // Number of comments on this post
     val likedByJson: String,     // JSON array: ["userId1","userId2"]
     val likedByHash: String,     // SHA-256 hash for efficient change detection
     val createdAt: Long,
@@ -48,15 +51,18 @@ data class PostEntity(
     fun toSocialPost(profilePicture: String = ""): SocialManager.SocialPost {
         val likedByList = parseLikedByJson(likedByJson)
         
-        // Robust image loading with file existence check
+        // Priority for image display:
+        // 1. Cloudinary URL (new v2 posts)
+        // 2. Cached file path
+        // 3. Legacy Base64 data
+        val finalImageUrl = when {
+            imageUrl.isNotEmpty() -> imageUrl
+            cachedImagePath.isNotEmpty() && java.io.File(cachedImagePath).exists() -> "file://$cachedImagePath"
+            else -> ""
+        }
+        
         val finalImageData = when {
-            // Priority 1: Use cached file if it exists
-            cachedImagePath.isNotEmpty() && java.io.File(cachedImagePath).exists() -> {
-                "file://$cachedImagePath"
-            }
-            // Priority 2: Fall back to base64 data
             imageData.isNotEmpty() -> imageData
-            // Priority 3: Empty (UI will show placeholder)
             else -> ""
         }
         
@@ -64,12 +70,15 @@ data class PostEntity(
             postId = postId,
             userId = userId,
             username = username,
+            imageUrl = finalImageUrl,
+            imagePublicId = imagePublicId,
             imageData = finalImageData,
-            profilePicture = profilePicture,  // Injected from users table
+            profilePicture = profilePicture,
             caption = caption,
             location = location,
             likes = likes,
             likedBy = likedByList,
+            commentCount = commentCount,
             createdAt = createdAt
         )
     }
@@ -98,9 +107,12 @@ data class PostEntity(
                 userId = post.userId,
                 username = post.username,
                 imageData = post.imageData,
+                imageUrl = post.imageUrl,
+                imagePublicId = post.imagePublicId,
                 caption = post.caption,
                 location = post.location,
                 likes = post.likes,
+                commentCount = post.commentCount,
                 likedByJson = likedByJson,
                 likedByHash = likedByHash,
                 createdAt = post.createdAt,
