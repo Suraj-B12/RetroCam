@@ -134,14 +134,8 @@ class LoadingActivity : BaseActivity() {
                             }
                         }
                         
-                        // Schedule background workers for like checks and reminders
-                        try {
-                            LikeCheckWorker.schedule(this@LoadingActivity)
-                            NotificationWorker.schedule(this@LoadingActivity)
-                            Log.d(TAG, "Background workers scheduled successfully")
-                        } catch (e: Exception) {
-                            Log.e(TAG, "Failed to schedule background workers: ${e.message}", e)
-                        }
+                        // OneSignal handles push notifications - no workers needed
+                        Log.d(TAG, "Account valid, proceeding to Dashboard")
                         
                         // Wait for animation to complete, then navigate
                         handler.postDelayed({

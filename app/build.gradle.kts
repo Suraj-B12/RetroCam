@@ -5,6 +5,7 @@ plugins {
     id("org.jetbrains.kotlin.android")
     id("kotlin-kapt")
     alias(libs.plugins.google.gms.google.services)
+    id("com.onesignal.androidsdk.onesignal-gradle-plugin")
 }
 
 // Load secrets from secrets.properties (gitignored)
@@ -32,6 +33,10 @@ android {
         buildConfigField("String", "CLOUDINARY_API_KEY", "\"${secrets.getProperty("CLOUDINARY_API_KEY", "")}\"")
         buildConfigField("String", "CLOUDINARY_API_SECRET", "\"${secrets.getProperty("CLOUDINARY_API_SECRET", "")}\"")
         buildConfigField("String", "CLOUDINARY_UPLOAD_PRESET", "\"${secrets.getProperty("CLOUDINARY_UPLOAD_PRESET", "retrocam_unsigned")}\"")
+        
+        // OneSignal App ID (loaded from secrets.properties)
+        buildConfigField("String", "ONESIGNAL_APP_ID", "\"${secrets.getProperty("ONESIGNAL_APP_ID", "")}\"")
+        buildConfigField("String", "ONESIGNAL_REST_KEY", "\"${secrets.getProperty("ONESIGNAL_REST_KEY", "")}\"")
     }
 
     buildTypes {
@@ -98,8 +103,8 @@ dependencies {
     implementation("com.google.firebase:firebase-storage-ktx")
     implementation("com.google.firebase:firebase-analytics-ktx")
     
-    // WorkManager for scheduled local notifications
-    implementation("androidx.work:work-runtime-ktx:2.9.0")
+    // OneSignal Push Notifications (replaces WorkManager polling)
+    implementation("com.onesignal:OneSignal:[5.0.0, 5.99.99]")
 
     // Google Sign-In
     implementation("com.google.android.gms:play-services-auth:21.0.0")

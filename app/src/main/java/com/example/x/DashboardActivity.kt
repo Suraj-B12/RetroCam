@@ -44,7 +44,9 @@ import com.google.firebase.database.FirebaseDatabase
 import java.io.ByteArrayOutputStream
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 class DashboardActivity : AppCompatActivity() {
 
@@ -253,37 +255,48 @@ class DashboardActivity : AppCompatActivity() {
         validateAccountGuard()
 
         // === Background Process Initialization ===
-        // 1. Create Notification Channel
+        // OneSignal handles push automatically.
+        // We schedule a local 2-hour engagement reminder worker.
+        try {
+            val constraints = androidx.work.Constraints.Builder()
+                .setRequiredNetworkType(androidx.work.NetworkType.NOT_REQUIRED)
+                .build()
+
+            val engagementWork = androidx.work.PeriodicWorkRequestBuilder<EngagementWorker>(
+                2, java.util.concurrent.TimeUnit.HOURS
+            )
+            .setConstraints(constraints)
+            .build()
+
+            androidx.work.WorkManager.getInstance(this).enqueueUniquePeriodicWork(
+                EngagementWorker.WORK_NAME,
+                androidx.work.ExistingPeriodicWorkPolicy.UPDATE, // Resets timer on app open
+                engagementWork
+            )
+        } catch (e: Exception) {
+            android.util.Log.e("Dashboard", "Worker schedule failed: ${e.message}")
+        }
+        // 1. Create Notification Channel (for any local notifications)
         NotificationHelper.createNotificationChannel(this)
-
-        // 2. Schedule Background Daemons (Workers)
-        // These run periodically even if app is closed
-        LikeCheckWorker.schedule(this)       // 30-minute like checks
-        CommentCheckWorker.schedule(this)    // 30-minute comment checks
-        NotificationWorker.schedule(this)    // 2-hour engagement reminders
-
-        // 3. Request Notification Permission (Android 13+) handled by requestAllPermissions() below
         
-        // Request all permissions at startup
+        // 2. OneSignal handles push notifications automatically
+        // Login user to OneSignal with external ID for targeted notifications
+        loginToOneSignal()
+        
+        // 3. Request Notification Permission (Android 13+) handled by requestAllPermissions()
         requestAllPermissions()
         
         // Initialize Cloudinary CDN service
         CloudinaryService.initialize(this)
         
-        // Clear stale profile picture cache on startup (ensures fresh data after reinstall)
+        // Clear stale profile picture cache on startup
         SocialManager.clearCache()
         
         // Preload user's profile picture for social posts
         SocialManager.preloadCurrentUserProfilePicture()
         
-        // Track user presence (online/offline + last seen) - updates /users/{uid}
+        // Track user presence (online/offline + last seen)
         UserPresenceManager.startTracking(this)
-        
-        // Start listening for likes when app is open
-        LikeNotificationManager.startListening(this)
-        
-        // Start listening for new posts from other users
-        NewPostNotificationManager.startListening(this)
 
         val rootView = findViewById<RelativeLayout>(R.id.rootDashboard)
         rootView.alpha = 0f
@@ -365,7 +378,6 @@ class DashboardActivity : AppCompatActivity() {
         super.onDestroy()
         backResetHandler.removeCallbacks(backResetRunnable)
         UserPresenceManager.stopTracking()
-        LikeNotificationManager.stopListening()
     }
 
     override fun onWindowFocusChanged(hasFocus: Boolean) {
@@ -547,11 +559,8 @@ class DashboardActivity : AppCompatActivity() {
                 // clear stored credentials + remember flag
                 CredentialsStore.getInstance(this).clearAll()
                 
-                // Cancel background workers on logout
-                LikeCheckWorker.cancel(this)
-                CommentCheckWorker.cancel(this)
-                NotificationWorker.cancel(this)
-                NotificationCoordinator.clear(this)
+                // Logout from OneSignal (clears external user ID)
+                com.onesignal.OneSignal.logout()
                 
                 // Clear caches safely using applicationContext
                 val appContext = applicationContext
@@ -816,6 +825,120 @@ class DashboardActivity : AppCompatActivity() {
             } catch (e: Exception) {
                 android.util.Log.e("Dashboard", "AccountGuard error: ${e.message}")
                 // Continue anyway
+            }
+        }
+    }
+    
+    /**
+     * Setup OneSignal push notifications with explicit subscription.
+     * CRITICAL: Must call optIn() to subscribe device to push notifications.
+     */
+    private fun loginToOneSignal() {
+        CoroutineScope(Dispatchers.Main).launch {
+            try {
+                // Step 1: Get user ID from multiple sources
+                val prefs = getSharedPreferences("user_session", android.content.Context.MODE_PRIVATE)
+                var userId = prefs.getString("user_id", null)
+                
+                android.util.Log.d("Dashboard", "=== OneSignal Setup Start ===")
+                android.util.Log.d("Dashboard", "user_session userId: $userId")
+                
+                // Fallback 1: Generate from FirebaseAuth displayName
+                if (userId.isNullOrEmpty()) {
+                    val displayName = com.google.firebase.auth.FirebaseAuth.getInstance().currentUser?.displayName
+                    if (!displayName.isNullOrEmpty()) {
+                        userId = "user_${displayName.lowercase().replace(" ", "_")}"
+                        android.util.Log.d("Dashboard", "Using displayName userId: $userId")
+                        prefs.edit().putString("user_id", userId).apply()
+                    }
+                }
+                
+                // Fallback 2: CredentialsStore username
+                if (userId.isNullOrEmpty()) {
+                    val username = CredentialsStore.getInstance(this@DashboardActivity).getUsername()
+                    if (!username.isNullOrEmpty()) {
+                        userId = "user_${username.lowercase().replace(" ", "_")}"
+                        android.util.Log.d("Dashboard", "Using CredentialsStore userId: $userId")
+                        prefs.edit().putString("user_id", userId).apply()
+                    }
+                }
+                
+                if (userId.isNullOrEmpty()) {
+                    android.util.Log.e("Dashboard", "❌ No user ID found - aborting OneSignal setup")
+                    return@launch
+                }
+                
+                // Step 2: Login to OneSignal
+                com.onesignal.OneSignal.login(userId)
+                android.util.Log.d("Dashboard", "✅ OneSignal login: $userId")
+                
+                // Step 3: Request permission (Android 13+)
+                val permissionGranted = withContext(Dispatchers.IO) {
+                    com.onesignal.OneSignal.Notifications.requestPermission(true)
+                }
+                android.util.Log.d("Dashboard", "Permission granted: $permissionGranted")
+                
+                // Step 4: CRITICAL - Explicitly opt-in to push subscription
+                // Without this, device won't appear in "Subscribed Users" segment
+                com.onesignal.OneSignal.User.pushSubscription.optIn()
+                android.util.Log.d("Dashboard", "✅ Opted in to push subscription")
+                
+                // Step 5: Wait for SDK to register subscription
+                delay(2000)
+                
+                // Step 6: Verify subscription state
+                val isSubscribed = com.onesignal.OneSignal.User.pushSubscription.optedIn
+                val subscriptionId = com.onesignal.OneSignal.User.pushSubscription.id
+                
+                android.util.Log.d("Dashboard", "=== Subscription Verified ===")
+                android.util.Log.d("Dashboard", "Is Subscribed: $isSubscribed")
+                android.util.Log.d("Dashboard", "Subscription ID: $subscriptionId")
+                
+                if (!isSubscribed) {
+                    android.util.Log.e("Dashboard", "⚠️ WARNING: Device not subscribed after opt-in!")
+                } else {
+                    android.util.Log.d("Dashboard", "🎉 Device successfully subscribed to push!")
+                }
+                
+                
+                // Step 7: Set user tags for targeting
+                val username = CredentialsStore.getInstance(this@DashboardActivity).getUsername() ?: ""
+                if (username.isNotEmpty()) {
+                    com.onesignal.OneSignal.User.addTag("username", username)
+                    android.util.Log.d("Dashboard", "Set username tag: $username")
+                }
+                
+                // Step 8: Register player ID in Firebase for broadcast targeting
+                // Store in /users/{userId}/ node (has existing write permissions)
+                if (isSubscribed && subscriptionId != null && userId != null) {
+                    try {
+                        FirebaseDatabase.getInstance()
+                            .getReference("users")
+                            .child(userId)
+                            .child("onesignalPlayerId")
+                            .setValue(subscriptionId)
+                            .addOnSuccessListener {
+                                android.util.Log.d("Dashboard", "✅ Player ID stored in users/$userId")
+                            }
+                            .addOnFailureListener { e ->
+                                android.util.Log.e("Dashboard", "❌ Failed to store player ID: ${e.message}")
+                            }
+                        
+                        // Also store metadata
+                        FirebaseDatabase.getInstance()
+                            .getReference("users")
+                            .child(userId)
+                            .child("lastSeen")
+                            .setValue(System.currentTimeMillis())
+                            
+                        android.util.Log.d("Dashboard", "Player ID: $subscriptionId stored for user: $userId")
+                    } catch (e: Exception) {
+                        android.util.Log.e("Dashboard", "Failed to register player ID: ${e.message}")
+                    }
+                }
+                
+            } catch (e: Exception) {
+                android.util.Log.e("Dashboard", "❌ OneSignal setup failed: ${e.message}", e)
             }
         }
     }

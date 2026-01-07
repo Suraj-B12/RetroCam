@@ -10,6 +10,9 @@ import com.google.firebase.database.DataSnapshot
 import com.google.firebase.database.DatabaseError
 import com.google.firebase.database.FirebaseDatabase
 import com.google.firebase.database.ValueEventListener
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlin.coroutines.resume
 
@@ -313,11 +316,21 @@ object SocialManager {
                             database.getReference(NODE_POSTS).child(postId).setValue(post)
                                 .addOnSuccessListener {
                                     Log.d(TAG, "Post saved: $postId")
-                                    
-                                    // Activate notification checking for 24 hours
-                                    NotificationCoordinator.onNewMomentUploaded(context)
+                                    // OneSignal push notifications are triggered server-side via Firebase Functions
                                     
                                     runOnMain {
+                                        // Broadcast new post notification
+                                        Log.d(TAG, ">>> TRIGGERING BROADCAST for $finalUsername (userId=$userId) <<<")
+                                        CoroutineScope(Dispatchers.IO).launch {
+                                            Log.d(TAG, ">>> Calling sendNewPostNotification")
+                                            val result = OneSignalService.sendNewPostNotification(finalUsername, userId)
+                                            if (result.success) {
+                                                Log.d(TAG, "✅ Broadcast SUCCESS: ${result.recipientCount} recipients")
+                                            } else {
+                                                Log.e(TAG, "❌ Broadcast FAILED: ${result.error}")
+                                            }
+                                        }
+                                        
                                         AnalyticsManager.trackPostUploaded()
                                         onProgress?.invoke(100)
                                         onComplete(true, postId)
@@ -347,10 +360,21 @@ object SocialManager {
                             )
                             database.getReference(NODE_POSTS).child(postId).setValue(post)
                                 .addOnSuccessListener {
-                                    // Activate notification checking for 24 hours
-                                    NotificationCoordinator.onNewMomentUploaded(context)
+                                    // OneSignal push notifications are triggered server-side via Firebase Functions
                                     
                                     runOnMain {
+                                        // Broadcast new post notification (fallback path)
+                                        Log.d(TAG, ">>> TRIGGERING BROADCAST (fallback) for $finalUsername (userId=$userId) <<<")
+                                        CoroutineScope(Dispatchers.IO).launch {
+                                            Log.d(TAG, ">>> Calling sendNewPostNotification (fallback)")
+                                            val result = OneSignalService.sendNewPostNotification(finalUsername, userId)
+                                            if (result.success) {
+                                                Log.d(TAG, "✅ Broadcast SUCCESS (fallback): ${result.recipientCount} recipients")
+                                            } else {
+                                                Log.e(TAG, "❌ Broadcast FAILED (fallback): ${result.error}")
+                                            }
+                                        }
+                                        
                                         AnalyticsManager.trackPostUploaded()
                                         onProgress?.invoke(100)
                                         onComplete(true, postId)
@@ -492,6 +516,27 @@ object SocialManager {
                     
                     if (isNowLiked) {
                         AnalyticsManager.trackPostLiked()
+                        
+                        // Send push notification to post owner (if not own post)
+                        val postOwnerId = currentData?.child("userId")?.getValue(String::class.java)
+                        val postOwnerUsername = currentData?.child("username")?.getValue(String::class.java) ?: ""
+                        val myUserId = getMyUserId()
+                        
+                        Log.d(TAG, "=== Like Push Debug ===")
+                        Log.d(TAG, "Post owner ID: $postOwnerId")
+                        Log.d(TAG, "Post owner username: $postOwnerUsername")
+                        Log.d(TAG, "My user ID: $myUserId")
+                        Log.d(TAG, "Should send push: ${!postOwnerId.isNullOrEmpty() && postOwnerId != myUserId}")
+                        
+                        if (!postOwnerId.isNullOrEmpty() && postOwnerId != myUserId) {
+                            Log.d(TAG, "Launching push coroutine for like...")
+                            CoroutineScope(Dispatchers.IO).launch {
+                                val success = OneSignalService.sendLikeNotification(postOwnerId, postOwnerUsername)
+                                Log.d(TAG, "Push send result: $success")
+                            }
+                        } else {
+                            Log.d(TAG, "Skipping push - own post or missing owner ID")
+                        }
                     }
                 }
                 
@@ -505,28 +550,22 @@ object SocialManager {
         return post.likedBy.contains(userId)
     }
     
+    /**
+     * Check if post belongs to current user.
+     * Uses cached displayName for instant, non-blocking check.
+     */
     fun isOwnPost(post: SocialPost): Boolean {
-        val authUid = auth.currentUser?.uid ?: return false
+        val currentUser = auth.currentUser ?: return false
         
-        try {
-            val lookupSnapshot = com.google.android.gms.tasks.Tasks.await(
-                database.getReference("user_lookups").child(authUid).get(),
-                5, java.util.concurrent.TimeUnit.SECONDS
-            )
-            if (lookupSnapshot.exists()) {
-                val resolvedUserId = lookupSnapshot.child("userId").getValue(String::class.java)
-                return post.userId == resolvedUserId
-            }
-        } catch (e: Exception) {
-            Log.w(TAG, "isOwnPost lookup failed: ${e.message}")
-        }
-        
-        val displayName = auth.currentUser?.displayName
-        if (displayName != null) {
+        // Fast path: use displayName (cached in FirebaseAuth)
+        val displayName = currentUser.displayName
+        if (!displayName.isNullOrEmpty()) {
             val expectedUserId = "user_${displayName.lowercase().replace(" ", "_")}"
             return post.userId == expectedUserId
         }
         
+        // Fallback: compare post userId with any known format
+        // This is still non-blocking
         return false
     }
     
@@ -597,6 +636,17 @@ object SocialManager {
                         committed: Boolean,
                         currentData: com.google.firebase.database.DataSnapshot?
                     ) {
+                        // Send push notification to post owner
+                        postRef.get().addOnSuccessListener { postSnapshot ->
+                            val postOwnerId = postSnapshot.child("userId").getValue(String::class.java)
+                            val postOwnerUsername = postSnapshot.child("username").getValue(String::class.java) ?: ""
+                            
+                            if (!postOwnerId.isNullOrEmpty() && postOwnerId != getMyUserId()) {
+                                CoroutineScope(Dispatchers.IO).launch {
+                                    OneSignalService.sendCommentNotification(postOwnerId, postOwnerUsername)
+                                }
+                            }
+                        }
                         runOnMain { onComplete(true, commentId) }
                     }
                 })
@@ -694,6 +744,20 @@ object SocialManager {
             action()
         } else {
             mainHandler.post(action)
+        }
+    }
+    
+    /**
+     * Get current user's userId (e.g., "user_suraj") for notification filtering.
+     * Returns null if not logged in or unable to determine.
+     */
+    private fun getMyUserId(): String? {
+        val currentUser = auth.currentUser ?: return null
+        val displayName = currentUser.displayName
+        return if (!displayName.isNullOrEmpty()) {
+            "user_${displayName.lowercase().replace(" ", "_")}"
+        } else {
+            null
         }
     }
 }

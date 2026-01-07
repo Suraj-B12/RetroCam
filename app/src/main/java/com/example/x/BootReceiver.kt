@@ -4,13 +4,12 @@ import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.util.Log
-import com.google.firebase.auth.FirebaseAuth
 
 /**
- * BootReceiver - Reschedules background workers after device reboot
+ * BootReceiver - Handles device boot events
  * 
- * WorkManager persists work across reboots, but this ensures
- * workers are explicitly re-scheduled when device boots.
+ * OneSignal SDK handles its own push notification persistence automatically.
+ * This receiver is kept for any future boot-time logic.
  */
 class BootReceiver : BroadcastReceiver() {
     
@@ -20,15 +19,9 @@ class BootReceiver : BroadcastReceiver() {
     
     override fun onReceive(context: Context, intent: Intent) {
         if (intent.action == Intent.ACTION_BOOT_COMPLETED) {
-            Log.d(TAG, "Device booted - checking if user is logged in")
-            
-            // Only schedule workers if user is logged in
-            if (FirebaseAuth.getInstance().currentUser != null) {
-                LikeCheckWorker.schedule(context)
-                CommentCheckWorker.schedule(context)
-                NotificationWorker.schedule(context)
-                Log.d(TAG, "Workers rescheduled after boot")
-            }
+            Log.d(TAG, "Device booted - OneSignal handles push notification persistence automatically")
+            // OneSignal SDK automatically re-registers for push notifications after boot
+            // No manual worker scheduling needed
         }
     }
 }

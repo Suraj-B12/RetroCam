@@ -28,12 +28,14 @@ captures/
 .externalNativeBuild/
 .cxx/
 
-# Logs
+# Logs & error files
 *.log
-*_log.txt
-log.txt
-error.txt
-errors.txt
+*.txt
+!README.txt
+
+# Documentation (project-specific, not needed in repo)
+*_Documentation.md
+*_doc.md
 
 # Firebase & API Configuration (SENSITIVE)
 app/google-services.json
@@ -52,3 +54,6 @@ secrets.properties
 *-rtdb-export.json
 *.db.json
 database-backup*.json
+
+# VS Code / Editor junk
+.vscode/
